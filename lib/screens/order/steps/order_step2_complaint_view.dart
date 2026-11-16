@@ -143,6 +143,8 @@ class OrderStep2ComplaintView extends StatelessWidget {
                           fontWeight: FontWeight.w700,
                           color: Color(0xFF0F172A),
                         ),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
                       ),
                     ],
                   ),
@@ -647,15 +649,19 @@ class OrderStep2ComplaintView extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: 10),
-                      const Text(
-                        'Panggilan Darurat Cepat',
-                        style: TextStyle(
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w800,
-                          color: Color(0xFF0F172A),
+                      const Expanded(
+                        child: Text(
+                          'Panggilan Darurat Cepat',
+                          style: TextStyle(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w800,
+                            color: Color(0xFF0F172A),
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
                       ),
-                      const Spacer(),
+                      const SizedBox(width: 8),
                       Container(
                         padding: const EdgeInsets.symmetric(
                             horizontal: 8, vertical: 3),
@@ -756,12 +762,16 @@ class OrderStep2ComplaintView extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: 10),
-                      const Text(
-                        'Reservasi Tanggal & Jam Tertentu',
-                        style: TextStyle(
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w800,
-                          color: Color(0xFF0F172A),
+                      const Expanded(
+                        child: Text(
+                          'Reservasi Tanggal & Jam Tertentu',
+                          style: TextStyle(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w800,
+                            color: Color(0xFF0F172A),
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
                       ),
                     ],
@@ -935,15 +945,19 @@ class OrderStep2ComplaintView extends StatelessWidget {
               const Icon(Icons.timer_outlined,
                   size: 18, color: Color(0xFF006699)),
               const SizedBox(width: 8),
-              const Text(
-                'Ringkasan Pengerjaan',
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w800,
-                  color: Color(0xFF0A3B72),
+              const Expanded(
+                child: Text(
+                  'Ringkasan Pengerjaan',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w800,
+                    color: Color(0xFF0A3B72),
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
               ),
-              const Spacer(),
+              const SizedBox(width: 8),
               Container(
                 padding:
                     const EdgeInsets.symmetric(horizontal: 8, vertical: 3),

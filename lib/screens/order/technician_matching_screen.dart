@@ -144,41 +144,44 @@ class _TechnicianMatchingScreenState extends State<TechnicianMatchingScreen>
           left: 20,
           right: 20,
         ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'Ubah Catatan Khusus Unit',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: noteController,
-              maxLines: 3,
-              decoration: const InputDecoration(
-                border: OutlineInputBorder(),
-                hintText: 'Tambahkan instruksi penting untuk teknisi...',
+        child: SingleChildScrollView(
+          physics: const BouncingScrollPhysics(),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Ubah Catatan Khusus Unit',
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
               ),
-            ),
-            const SizedBox(height: 14),
-            ElevatedButton(
-              onPressed: () {
-                setState(() => _state.specialNotes = noteController.text);
-                Navigator.pop(ctx);
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Catatan unit diperbarui.')),
-                );
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF006699),
-                foregroundColor: Colors.white,
-                minimumSize: const Size.fromHeight(44),
+              const SizedBox(height: 12),
+              TextField(
+                controller: noteController,
+                maxLines: 3,
+                decoration: const InputDecoration(
+                  border: OutlineInputBorder(),
+                  hintText: 'Tambahkan instruksi penting untuk teknisi...',
+                ),
               ),
-              child: const Text('Simpan Catatan'),
-            ),
-            const SizedBox(height: 20),
-          ],
+              const SizedBox(height: 14),
+              ElevatedButton(
+                onPressed: () {
+                  setState(() => _state.specialNotes = noteController.text);
+                  Navigator.pop(ctx);
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Catatan unit diperbarui.')),
+                  );
+                },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF006699),
+                  foregroundColor: Colors.white,
+                  minimumSize: const Size.fromHeight(44),
+                ),
+                child: const Text('Simpan Catatan'),
+              ),
+              const SizedBox(height: 20),
+            ],
+          ),
         ),
       ),
     );
@@ -842,12 +845,17 @@ class _TechnicianMatchingScreenState extends State<TechnicianMatchingScreen>
                       Icon(Icons.cancel_outlined,
                           size: 16, color: Color(0xFFEF4444)),
                       SizedBox(width: 6),
-                      Text(
-                        'Batalkan Pesanan (Gratis sebelum teknisi berangkat)',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          color: Color(0xFFEF4444),
+                      Flexible(
+                        child: Text(
+                          'Batalkan Pesanan (Gratis sebelum teknisi berangkat)',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: Color(0xFFEF4444),
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.center,
                         ),
                       ),
                     ],
@@ -870,12 +878,17 @@ class _TechnicianMatchingScreenState extends State<TechnicianMatchingScreen>
                       Icon(Icons.home_rounded,
                           size: 18, color: Color(0xFF006699)),
                       SizedBox(width: 8),
-                      Text(
-                        'Kembali ke Beranda (Cek Status Pesanan)',
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                          color: Color(0xFF006699),
+                      Flexible(
+                        child: Text(
+                          'Kembali ke Beranda (Cek Status Pesanan)',
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            color: Color(0xFF006699),
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.center,
                         ),
                       ),
                     ],

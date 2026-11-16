@@ -23,12 +23,14 @@ class OrderStep3SummaryView extends StatelessWidget {
           'Ubah Alamat Pengerjaan',
           style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
         ),
-        content: TextField(
-          controller: controller,
-          maxLines: 2,
-          decoration: const InputDecoration(
-            border: OutlineInputBorder(),
-            hintText: 'Masukkan alamat lengkap...',
+        content: SingleChildScrollView(
+          child: TextField(
+            controller: controller,
+            maxLines: 2,
+            decoration: const InputDecoration(
+              border: OutlineInputBorder(),
+              hintText: 'Masukkan alamat lengkap...',
+            ),
           ),
         ),
         actions: [
@@ -369,6 +371,8 @@ class OrderStep3SummaryView extends StatelessWidget {
                     fontWeight: FontWeight.w800,
                     color: Color(0xFF0F172A),
                   ),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
                 ),
                 const SizedBox(height: 3),
                 Text(
@@ -378,6 +382,8 @@ class OrderStep3SummaryView extends StatelessWidget {
                     fontWeight: FontWeight.w500,
                     color: Color(0xFF64748B),
                   ),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
                 ),
                 const SizedBox(height: 12),
                 AnimatedTapFeedback(
@@ -596,8 +602,11 @@ class OrderStep3SummaryView extends StatelessWidget {
                     fontWeight: FontWeight.w800,
                     color: AppColors.textHeadline,
                   ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
               ),
+              const SizedBox(width: 8),
               const Text(
                 'Garansi Harga Tetap',
                 style: TextStyle(
@@ -625,6 +634,8 @@ class OrderStep3SummaryView extends StatelessWidget {
                 child: Text(
                   'Cek Manometer Tekanan Freon & Ampere',
                   style: TextStyle(fontSize: 12, color: Color(0xFF475569)),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
                 ),
               ),
               const SizedBox(width: 8),
@@ -673,8 +684,11 @@ class OrderStep3SummaryView extends StatelessWidget {
                   child: Text(
                     'Promo Diskon Paket Servis (>1 Unit)',
                     style: TextStyle(fontSize: 12, color: Color(0xFF059669)),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ),
+                SizedBox(width: 8),
                 Text(
                   '-Rp 25.000',
                   style: TextStyle(
@@ -725,13 +739,17 @@ class OrderStep3SummaryView extends StatelessWidget {
                     ],
                   ),
                 ),
-                Text(
-                  state.formattedTotal,
-                  style: const TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.w800,
-                    color: Color(0xFF006699),
-                    letterSpacing: -0.5,
+                const SizedBox(width: 8),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    state.formattedTotal,
+                    style: const TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.w800,
+                      color: Color(0xFF006699),
+                      letterSpacing: -0.5,
+                    ),
                   ),
                 ),
               ],
@@ -750,8 +768,11 @@ class OrderStep3SummaryView extends StatelessWidget {
           child: Text(
             title,
             style: const TextStyle(fontSize: 12, color: Color(0xFF475569)),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
           ),
         ),
+        const SizedBox(width: 8),
         Text(
           amount,
           style: const TextStyle(
@@ -759,6 +780,7 @@ class OrderStep3SummaryView extends StatelessWidget {
             fontWeight: FontWeight.w700,
             color: Color(0xFF0F172A),
           ),
+          maxLines: 1,
         ),
       ],
     );

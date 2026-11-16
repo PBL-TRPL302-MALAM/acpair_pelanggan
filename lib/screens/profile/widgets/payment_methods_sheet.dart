@@ -110,54 +110,56 @@ class _PaymentMethodsSheetState extends State<PaymentMethodsSheet> {
               color: Color(0xFF0F172A),
             ),
           ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'Pilih Penyedia Pembayaran:',
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  color: Color(0xFF475569),
-                ),
-              ),
-              const SizedBox(height: 8),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF1F5F9),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: DropdownButtonHideUnderline(
-                  child: DropdownButton<String>(
-                    value: selectedProvider,
-                    isExpanded: true,
-                    items: const [
-                      DropdownMenuItem(value: 'DANA', child: Text('DANA E-Wallet')),
-                      DropdownMenuItem(value: 'OVO', child: Text('OVO Cash')),
-                      DropdownMenuItem(value: 'ShopeePay', child: Text('ShopeePay')),
-                      DropdownMenuItem(value: 'Bank Mandiri', child: Text('Mandiri Virtual Account')),
-                    ],
-                    onChanged: (val) {
-                      if (val != null) {
-                        setDialogState(() => selectedProvider = val);
-                      }
-                    },
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Pilih Penyedia Pembayaran:',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF475569),
                   ),
                 ),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: accountCtrl,
-                keyboardType: TextInputType.phone,
-                decoration: const InputDecoration(
-                  labelText: 'Nomor HP / Rekening',
-                  hintText: 'Contoh: 08123456789',
-                  filled: true,
+                const SizedBox(height: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF1F5F9),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: DropdownButtonHideUnderline(
+                    child: DropdownButton<String>(
+                      value: selectedProvider,
+                      isExpanded: true,
+                      items: const [
+                        DropdownMenuItem(value: 'DANA', child: Text('DANA E-Wallet')),
+                        DropdownMenuItem(value: 'OVO', child: Text('OVO Cash')),
+                        DropdownMenuItem(value: 'ShopeePay', child: Text('ShopeePay')),
+                        DropdownMenuItem(value: 'Bank Mandiri', child: Text('Mandiri Virtual Account')),
+                      ],
+                      onChanged: (val) {
+                        if (val != null) {
+                          setDialogState(() => selectedProvider = val);
+                        }
+                      },
+                    ),
+                  ),
                 ),
-              ),
-            ],
+                const SizedBox(height: 12),
+                TextField(
+                  controller: accountCtrl,
+                  keyboardType: TextInputType.phone,
+                  decoration: const InputDecoration(
+                    labelText: 'Nomor HP / Rekening',
+                    hintText: 'Contoh: 08123456789',
+                    filled: true,
+                  ),
+                ),
+              ],
+            ),
           ),
           actions: [
             TextButton(

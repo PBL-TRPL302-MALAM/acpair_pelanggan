@@ -46,6 +46,8 @@ class HistoryServiceCard extends StatelessWidget {
                   color: Color(0xFF0F172A),
                   letterSpacing: -0.2,
                 ),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
               ),
 
               const SizedBox(height: 6),
@@ -121,15 +123,22 @@ class HistoryServiceCard extends StatelessWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(
-                    item.formattedPrice,
-                    style: const TextStyle(
-                      fontSize: 17,
-                      fontWeight: FontWeight.w900,
-                      color: Color(0xFF005D9E),
-                      letterSpacing: -0.3,
+                  Expanded(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        item.formattedPrice,
+                        style: const TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.w900,
+                          color: Color(0xFF005D9E),
+                          letterSpacing: -0.3,
+                        ),
+                      ),
                     ),
                   ),
+                  const SizedBox(width: 8),
                   ElevatedButton.icon(
                     onPressed: onReorderTap,
                     icon: const Icon(

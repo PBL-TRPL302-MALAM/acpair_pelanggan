@@ -96,33 +96,35 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
             color: Color(0xFF0F172A),
           ),
         ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: nameCtrl,
-              decoration: const InputDecoration(
-                labelText: 'Nama Ruangan',
-                hintText: 'Contoh: AC Ruang Kerja',
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: nameCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'Nama Ruangan',
+                  hintText: 'Contoh: AC Ruang Kerja',
+                ),
               ),
-            ),
-            const SizedBox(height: 10),
-            TextField(
-              controller: brandCtrl,
-              decoration: const InputDecoration(
-                labelText: 'Merk AC',
-                hintText: 'Daikin / Panasonic / Sharp',
+              const SizedBox(height: 10),
+              TextField(
+                controller: brandCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'Merk AC',
+                  hintText: 'Daikin / Panasonic / Sharp',
+                ),
               ),
-            ),
-            const SizedBox(height: 10),
-            TextField(
-              controller: pkCtrl,
-              decoration: const InputDecoration(
-                labelText: 'Kapasitas PK',
-                hintText: '0.5 PK / 1 PK / 1.5 PK / 2 PK',
+              const SizedBox(height: 10),
+              TextField(
+                controller: pkCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'Kapasitas PK',
+                  hintText: '0.5 PK / 1 PK / 1.5 PK / 2 PK',
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
         actions: [
           TextButton(
@@ -214,33 +216,35 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
             color: Color(0xFF0F172A),
           ),
         ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: nameCtrl,
-              decoration: const InputDecoration(
-                labelText: 'Nama Lengkap',
-                prefixIcon: Icon(Icons.person_outline_rounded),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: nameCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'Nama Lengkap',
+                  prefixIcon: Icon(Icons.person_outline_rounded),
+                ),
               ),
-            ),
-            const SizedBox(height: 10),
-            TextField(
-              controller: phoneCtrl,
-              decoration: const InputDecoration(
-                labelText: 'Nomor WhatsApp',
-                prefixIcon: Icon(Icons.phone_outlined),
+              const SizedBox(height: 10),
+              TextField(
+                controller: phoneCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'Nomor WhatsApp',
+                  prefixIcon: Icon(Icons.phone_outlined),
+                ),
               ),
-            ),
-            const SizedBox(height: 10),
-            TextField(
-              controller: emailCtrl,
-              decoration: const InputDecoration(
-                labelText: 'Email',
-                prefixIcon: Icon(Icons.email_outlined),
+              const SizedBox(height: 10),
+              TextField(
+                controller: emailCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'Email',
+                  prefixIcon: Icon(Icons.email_outlined),
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
         actions: [
           TextButton(

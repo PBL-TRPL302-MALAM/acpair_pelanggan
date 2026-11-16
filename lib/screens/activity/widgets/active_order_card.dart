@@ -381,7 +381,13 @@ class ActiveOrderCard extends StatelessWidget {
                   child: ElevatedButton.icon(
                     onPressed: onTrackFullTap,
                     icon: const Icon(Icons.navigation_rounded, size: 16),
-                    label: const Text('Lacak Penuh (Peta & Detail)'),
+                    label: const FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        'Lacak Penuh (Peta & Detail)',
+                        maxLines: 1,
+                      ),
+                    ),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: const Color(0xFF005D9E),
                       foregroundColor: Colors.white,

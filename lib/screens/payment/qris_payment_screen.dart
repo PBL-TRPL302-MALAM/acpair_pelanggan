@@ -338,12 +338,18 @@ class _QrisPaymentScreenState extends State<QrisPaymentScreen> {
           label,
           style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
         ),
-        Text(
-          value,
-          style: const TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w700,
-            color: Color(0xFF0F172A),
+        const SizedBox(width: 8),
+        Flexible(
+          child: Text(
+            value,
+            textAlign: TextAlign.end,
+            style: const TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              color: Color(0xFF0F172A),
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
           ),
         ),
       ],
@@ -669,12 +675,18 @@ class _QrisPaymentScreenState extends State<QrisPaymentScreen> {
                               ),
                             ),
                             alignment: Alignment.center,
-                            child: const Text(
-                              'Bagikan',
-                              style: TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w800,
-                                color: Color(0xFF16A34A),
+                            padding: const EdgeInsets.symmetric(horizontal: 12),
+                            child: const FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                'Bagikan',
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w800,
+                                  color: Color(0xFF16A34A),
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
                               ),
                             ),
                           ),
@@ -703,6 +715,7 @@ class _QrisPaymentScreenState extends State<QrisPaymentScreen> {
                               ],
                             ),
                             alignment: Alignment.center,
+                            padding: const EdgeInsets.symmetric(horizontal: 12),
                             child: _isVerifying
                                 ? const SizedBox(
                                     width: 20,
@@ -712,12 +725,17 @@ class _QrisPaymentScreenState extends State<QrisPaymentScreen> {
                                       strokeWidth: 2.2,
                                     ),
                                   )
-                                : const Text(
-                                    'Saya Sudah Bayar',
-                                    style: TextStyle(
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.w800,
-                                      color: Colors.white,
+                                : const FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Text(
+                                      'Saya Sudah Bayar',
+                                      style: TextStyle(
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w800,
+                                        color: Colors.white,
+                                      ),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
                                     ),
                                   ),
                           ),
