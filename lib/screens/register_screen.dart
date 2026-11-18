@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
-import '../data/mock_auth_data.dart';
+import 'package:flutter/services.dart';
+import '../services/api_service.dart';
 import '../theme/app_colors.dart';
 import '../widgets/whatsapp_input_field.dart';
+import 'login_screen.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -13,55 +15,83 @@ class RegisterScreen extends StatefulWidget {
 class _RegisterScreenState extends State<RegisterScreen> {
   final TextEditingController _nameController = TextEditingController();
   final TextEditingController _phoneController = TextEditingController();
+  final TextEditingController _pinController = TextEditingController();
   String _selectedRole = 'customer'; // 'customer' or 'teknisi'
   bool _isLoading = false;
+  bool _obscurePin = true;
 
   @override
   void dispose() {
     _nameController.dispose();
     _phoneController.dispose();
+    _pinController.dispose();
     super.dispose();
   }
 
+  void _showError(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: AppColors.error,
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
+
   void _handleRegister() async {
+    if (_isLoading) return;
+
     final name = _nameController.text.trim();
     final phone = _phoneController.text.trim();
+    final pin = _pinController.text.trim();
 
     if (name.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Silakan masukkan nama lengkap.")),
-      );
+      _showError('Silakan masukkan nama lengkap.');
       return;
     }
 
     if (phone.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Silakan masukkan nomor WhatsApp.")),
-      );
+      _showError('Silakan masukkan nomor WhatsApp.');
+      return;
+    }
+
+    if (pin.length != 6 || !RegExp(r'^\d{6}$').hasMatch(pin)) {
+      _showError('PIN harus terdiri dari 6 digit angka.');
       return;
     }
 
     setState(() => _isLoading = true);
-    await Future.delayed(const Duration(milliseconds: 600));
-
-    final newUser = MockUserData(
-      id: "${_selectedRole.toUpperCase().substring(0, 3)}-${DateTime.now().millisecondsSinceEpoch.toString().substring(8)}",
-      name: name,
-      phone: MockAuthRepository.normalizePhoneNumber(phone),
-      role: _selectedRole,
+    final result = await ApiService.registerPelanggan(
+      nama: name,
+      noTelepon: phone,
+      pin: pin,
     );
-    MockAuthRepository.registerUser(newUser);
 
     if (!mounted) return;
     setState(() => _isLoading = false);
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        backgroundColor: AppColors.success,
-        content: Text("Registrasi berhasil sebagai ${_selectedRole.toUpperCase()}! Silakan masuk."),
-      ),
-    );
-    Navigator.of(context).pop();
+    final message = (result['message'] ?? '').toString();
+    if (result['success'] == true) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          backgroundColor: AppColors.success,
+          behavior: SnackBarBehavior.floating,
+          content: Text(
+            message.isNotEmpty
+                ? message
+                : 'Registrasi berhasil! Silakan masuk.',
+          ),
+        ),
+      );
+      Navigator.of(context).pushAndRemoveUntil(
+        MaterialPageRoute(builder: (_) => const LoginScreen()),
+        (route) => false,
+      );
+    } else {
+      _showError(
+        message.isNotEmpty ? message : 'Registrasi gagal. Silakan coba lagi.',
+      );
+    }
   }
 
   @override
@@ -329,6 +359,75 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     const SizedBox(height: 8),
                     WhatsAppInputField(
                       controller: _phoneController,
+                    ),
+                    const SizedBox(height: 18),
+
+                    // PIN Field (6 Digit)
+                    const Text(
+                      "PIN Keamanan (6 Digit)",
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.textHeadline,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Container(
+                      decoration: BoxDecoration(
+                        color: AppColors.inputBackground,
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.lock_outline_rounded,
+                            color: Color(0xFF64748B),
+                            size: 20,
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: TextField(
+                              controller: _pinController,
+                              keyboardType: TextInputType.number,
+                              obscureText: _obscurePin,
+                              maxLength: 6,
+                              inputFormatters: [
+                                FilteringTextInputFormatter.digitsOnly,
+                              ],
+                              style: const TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.textHeadline,
+                                letterSpacing: 3.0,
+                              ),
+                              decoration: const InputDecoration(
+                                hintText: "Masukkan 6 digit PIN",
+                                hintStyle: TextStyle(
+                                  fontSize: 15,
+                                  color: Color(0xFF94A3B8),
+                                  letterSpacing: 0,
+                                ),
+                                counterText: '',
+                                border: InputBorder.none,
+                                contentPadding:
+                                    EdgeInsets.symmetric(vertical: 14),
+                              ),
+                            ),
+                          ),
+                          IconButton(
+                            icon: Icon(
+                              _obscurePin
+                                  ? Icons.visibility_off_outlined
+                                  : Icons.visibility_outlined,
+                              color: const Color(0xFF64748B),
+                              size: 20,
+                            ),
+                            onPressed: () =>
+                                setState(() => _obscurePin = !_obscurePin),
+                          ),
+                        ],
+                      ),
                     ),
                     const SizedBox(height: 24),
 

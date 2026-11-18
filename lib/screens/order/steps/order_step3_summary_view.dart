@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:latlong2/latlong.dart';
 import '../../../models/order_booking_model.dart';
+import '../../../services/location_service.dart';
 import '../../../theme/app_colors.dart';
 import '../../../widgets/animated_tap_feedback.dart';
+import '../../../widgets/interactive_map_preview.dart';
 
-class OrderStep3SummaryView extends StatelessWidget {
+class OrderStep3SummaryView extends StatefulWidget {
   final OrderBookingState state;
   final VoidCallback onStateChanged;
 
@@ -13,23 +16,94 @@ class OrderStep3SummaryView extends StatelessWidget {
     required this.onStateChanged,
   });
 
-  void _showChangeAddressDialog(BuildContext context) {
+  @override
+  State<OrderStep3SummaryView> createState() => _OrderStep3SummaryViewState();
+}
+
+class _OrderStep3SummaryViewState extends State<OrderStep3SummaryView> {
+  bool _isGeocoding = false;
+  bool _isLoadingGps = false;
+  int _geocodeTicket = 0;
+
+  OrderBookingState get state => widget.state;
+
+  Future<void> _updateLocationFromPin(LatLng point) async {
+    final ticket = ++_geocodeTicket;
+    setState(() {
+      state.lokasiLat = point.latitude;
+      state.lokasiLng = point.longitude;
+      _isGeocoding = true;
+    });
+    widget.onStateChanged();
+
+    final address = await LocationService.getAddressFromCoordinates(
+      point.latitude,
+      point.longitude,
+    );
+
+    if (!mounted || ticket != _geocodeTicket) return;
+    setState(() {
+      state.addressDetail = address;
+      _isGeocoding = false;
+    });
+    widget.onStateChanged();
+  }
+
+  Future<void> _detectCurrentGps() async {
+    if (_isLoadingGps) return;
+    setState(() => _isLoadingGps = true);
+
+    try {
+      final pos = await LocationService.getCurrentPosition();
+      if (!mounted) return;
+      await _updateLocationFromPin(LatLng(pos.latitude, pos.longitude));
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(e.toString().replaceFirst('Exception: ', '')),
+          backgroundColor: AppColors.error,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _isLoadingGps = false);
+      }
+    }
+  }
+
+  Future<void> _openFullscreenMap() async {
+    final picked = await Navigator.of(context).push<LatLng>(
+      MaterialPageRoute(
+        builder: (_) => FullscreenMapPickerScreen(
+          initialLocation: LatLng(state.lokasiLat, state.lokasiLng),
+          pinLabel: 'Lokasi Servis AC',
+        ),
+      ),
+    );
+    if (picked != null && mounted) {
+      await _updateLocationFromPin(picked);
+    }
+  }
+
+  void _showEditAddressDialog(BuildContext context) {
     final controller = TextEditingController(text: state.addressDetail);
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: const Text(
-          'Ubah Alamat Pengerjaan',
+          'Ubah Detail Alamat Servis',
           style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
         ),
         content: SingleChildScrollView(
           child: TextField(
             controller: controller,
-            maxLines: 2,
+            maxLines: 3,
             decoration: const InputDecoration(
               border: OutlineInputBorder(),
-              hintText: 'Masukkan alamat lengkap...',
+              hintText: 'Masukkan alamat lengkap pengerjaan...',
             ),
           ),
         ),
@@ -40,9 +114,10 @@ class OrderStep3SummaryView extends StatelessWidget {
           ),
           ElevatedButton(
             onPressed: () {
-              if (controller.text.trim().isNotEmpty) {
-                state.addressDetail = controller.text.trim();
-                onStateChanged();
+              final text = controller.text.trim();
+              if (text.isNotEmpty) {
+                setState(() => state.addressDetail = text);
+                widget.onStateChanged();
               }
               Navigator.pop(ctx);
             },
@@ -64,22 +139,12 @@ class OrderStep3SummaryView extends StatelessWidget {
       physics: const BouncingScrollPhysics(),
       child: Column(
         children: [
-          // Card 1: Ringkasan Servis
           _buildServiceSummaryCard(),
-
           const SizedBox(height: 16),
-
-          // Card 2: Lokasi Servis
           _buildLocationCard(context),
-
           const SizedBox(height: 16),
-
-          // Card 3: Metode Pembayaran
-          _buildPaymentCard(context),
-
+          _buildPaymentCard(),
           const SizedBox(height: 16),
-
-          // Card 4: Rincian Biaya Transparan
           _buildPriceBreakdownCard(),
         ],
       ),
@@ -87,6 +152,9 @@ class OrderStep3SummaryView extends StatelessWidget {
   }
 
   Widget _buildServiceSummaryCard() {
+    final layanan = state.selectedLayanan;
+    final unit = state.selectedUnitAc;
+
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
@@ -130,27 +198,9 @@ class OrderStep3SummaryView extends StatelessWidget {
                   ),
                 ),
               ),
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFDBEAFE),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Text(
-                  '${state.unitCount} Unit',
-                  style: const TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w800,
-                    color: Color(0xFF1E3A8A),
-                  ),
-                ),
-              ),
             ],
           ),
           const SizedBox(height: 14),
-
-          // Unit info
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
@@ -168,27 +218,34 @@ class OrderStep3SummaryView extends StatelessWidget {
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(8),
                       ),
-                      child: const Icon(Icons.ac_unit_rounded,
-                          size: 16, color: Color(0xFF006699)),
+                      child: Icon(
+                        layanan?.icon ?? Icons.ac_unit_rounded,
+                        size: 18,
+                        color: const Color(0xFF006699),
+                      ),
                     ),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: 10),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            '${state.unitCount}x AC ${state.typeTitle}',
+                            layanan?.nama ?? 'Layanan AC',
                             style: const TextStyle(
-                              fontSize: 13,
+                              fontSize: 13.5,
                               fontWeight: FontWeight.w800,
                               color: Color(0xFF0F172A),
                             ),
                           ),
+                          const SizedBox(height: 2),
                           Text(
-                            '${state.selectedBrand} • ${state.selectedPk}',
+                            unit != null
+                                ? unit.fullLabel
+                                : 'Unit AC Umum (tidak ditentukan)',
                             style: const TextStyle(
                               fontSize: 11.5,
-                              color: Color(0xFF64748B),
+                              fontWeight: FontWeight.w600,
+                              color: Color(0xFF475569),
                             ),
                           ),
                         ],
@@ -196,31 +253,20 @@ class OrderStep3SummaryView extends StatelessWidget {
                     ),
                   ],
                 ),
-                const SizedBox(height: 8),
-                Row(
-                  children: const [
-                    Icon(Icons.check_circle_rounded,
-                        size: 15, color: Color(0xFF059669)),
-                    SizedBox(width: 6),
-                    Expanded(
-                      child: Text(
-                        'Pembersihan Filter Antibakteri & Cek Freon',
-                        style: TextStyle(
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w600,
-                          color: Color(0xFF0F172A),
-                        ),
-                      ),
+                if (layanan != null && layanan.deskripsi.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    layanan.deskripsi,
+                    style: const TextStyle(
+                      fontSize: 11.5,
+                      color: Color(0xFF475569),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ],
             ),
           ),
-
           const SizedBox(height: 12),
-
-          // Schedule snippet
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
@@ -230,8 +276,11 @@ class OrderStep3SummaryView extends StatelessWidget {
             ),
             child: Row(
               children: [
-                const Icon(Icons.access_time_rounded,
-                    size: 18, color: Color(0xFF006699)),
+                const Icon(
+                  Icons.access_time_rounded,
+                  size: 18,
+                  color: Color(0xFF006699),
+                ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Column(
@@ -239,12 +288,13 @@ class OrderStep3SummaryView extends StatelessWidget {
                     children: [
                       const Text(
                         'Jadwal Kedatangan',
-                        style: TextStyle(fontSize: 10, color: Color(0xFF64748B)),
+                        style: TextStyle(
+                          fontSize: 10,
+                          color: Color(0xFF64748B),
+                        ),
                       ),
                       Text(
-                        state.scheduleType == ScheduleType.quickEmergency
-                            ? 'Panggilan Cepat (~20 Menit Menuju Lokasi)'
-                            : '${state.reservationDate} • ${state.reservationTime}',
+                        state.formattedEffectiveSchedule,
                         style: const TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w700,
@@ -263,6 +313,8 @@ class OrderStep3SummaryView extends StatelessWidget {
   }
 
   Widget _buildLocationCard(BuildContext context) {
+    final currentLatLng = LatLng(state.lokasiLat, state.lokasiLng);
+
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
@@ -282,8 +334,11 @@ class OrderStep3SummaryView extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Icon(Icons.location_on_rounded,
-                  color: Color(0xFF006699), size: 20),
+              const Icon(
+                Icons.location_on_rounded,
+                color: Color(0xFF006699),
+                size: 20,
+              ),
               const SizedBox(width: 8),
               const Expanded(
                 child: Text(
@@ -297,12 +352,16 @@ class OrderStep3SummaryView extends StatelessWidget {
               ),
               AnimatedTapFeedback(
                 scaleFactor: 0.92,
-                onTap: () => _showChangeAddressDialog(context),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                onTap: () => _showEditAddressDialog(context),
+                child: const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 4, vertical: 2),
                   child: Row(
-                    children: const [
-                      Icon(Icons.edit_outlined, size: 14, color: Color(0xFF006699)),
+                    children: [
+                      Icon(
+                        Icons.edit_outlined,
+                        size: 14,
+                        color: Color(0xFF006699),
+                      ),
                       SizedBox(width: 3),
                       Text(
                         'Ubah Alamat',
@@ -318,10 +377,33 @@ class OrderStep3SummaryView extends StatelessWidget {
               ),
             ],
           ),
+          const SizedBox(height: 6),
+          const Text(
+            'Geser atau ketuk peta untuk memindahkan pin lokasi servis.',
+            style: TextStyle(
+              fontSize: 11.5,
+              color: Color(0xFF64748B),
+            ),
+          ),
+          const SizedBox(height: 12),
+
+          // Reusable Interactive OpenStreetMap Widget
+          InteractiveMapPreview(
+            initialLocation: currentLatLng,
+            selectedLocation: currentLatLng,
+            height: 200,
+            pinLabel: 'Lokasi Servis AC',
+            isLoadingGps: _isLoadingGps,
+            onLocationChanged: _updateLocationFromPin,
+            onGpsPressed: _detectCurrentGps,
+            onFullscreenTap: _openFullscreenMap,
+          ),
+
           const SizedBox(height: 12),
 
           // Address Card
           Container(
+            width: double.infinity,
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
               color: const Color(0xFFF0F7FF),
@@ -335,13 +417,15 @@ class OrderStep3SummaryView extends StatelessWidget {
                   children: [
                     Container(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 8, vertical: 3),
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
                       decoration: BoxDecoration(
                         color: const Color(0xFFBFDBFE),
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: const Text(
-                        'Rumah / Apartemen',
+                        'Alamat Pengerjaan',
                         style: TextStyle(
                           fontSize: 10,
                           fontWeight: FontWeight.w800,
@@ -349,79 +433,88 @@ class OrderStep3SummaryView extends StatelessWidget {
                         ),
                       ),
                     ),
-                    const SizedBox(width: 6),
-                    const Text(
-                      'Unit 502',
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                        color: Color(0xFF64748B),
-                      ),
-                    ),
                     const Spacer(),
-                    const Icon(Icons.verified_rounded,
-                        size: 16, color: Color(0xFF059669)),
+                    if (_isGeocoding)
+                      const SizedBox(
+                        width: 14,
+                        height: 14,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Color(0xFF006699),
+                        ),
+                      )
+                    else
+                      const Icon(
+                        Icons.verified_rounded,
+                        size: 16,
+                        color: Color(0xFF059669),
+                      ),
                   ],
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  state.addressDetail,
+                  _isGeocoding
+                      ? 'Mendeteksi alamat dari titik peta...'
+                      : (state.addressDetail.isNotEmpty
+                          ? state.addressDetail
+                          : 'Belum ada alamat — ketuk peta atau tombol GPS'),
                   style: const TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w800,
                     color: Color(0xFF0F172A),
+                    height: 1.35,
                   ),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
                 ),
-                const SizedBox(height: 3),
+                const SizedBox(height: 4),
                 Text(
-                  state.addressNote,
+                  'Koordinat: ${state.lokasiLat.toStringAsFixed(5)}, ${state.lokasiLng.toStringAsFixed(5)}',
                   style: const TextStyle(
                     fontSize: 11,
-                    fontWeight: FontWeight.w500,
+                    fontWeight: FontWeight.w600,
                     color: Color(0xFF64748B),
                   ),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 10),
                 AnimatedTapFeedback(
                   scaleFactor: 0.96,
-                  onTap: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('Lokasi GPS saat ini telah diperbarui.'),
-                        duration: Duration(seconds: 1),
-                      ),
-                    );
-                  },
+                  onTap: _isLoadingGps ? null : _detectCurrentGps,
                   child: Container(
-                    height: 40,
+                    height: 38,
                     decoration: BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(10),
                       border: Border.all(color: const Color(0xFFCBD5E1)),
-                      boxShadow: const [
-                        BoxShadow(
-                          color: Color(0x06000000),
-                          blurRadius: 4,
-                          offset: Offset(0, 1),
-                        ),
-                      ],
                     ),
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
-                      children: const [
-                        Icon(Icons.my_location_rounded,
-                            size: 16, color: Color(0xFF006699)),
-                        SizedBox(width: 8),
-                        Text(
-                          'Gunakan Lokasi Saat Ini',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
+                      children: [
+                        if (_isLoadingGps)
+                          const SizedBox(
+                            width: 14,
+                            height: 14,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Color(0xFF006699),
+                            ),
+                          )
+                        else
+                          const Icon(
+                            Icons.my_location_rounded,
+                            size: 16,
                             color: Color(0xFF006699),
+                          ),
+                        const SizedBox(width: 6),
+                        const Flexible(
+                          child: Text(
+                            'Gunakan Lokasi GPS Saat Ini',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: Color(0xFF006699),
+                            ),
                           ),
                         ),
                       ],
@@ -436,7 +529,7 @@ class OrderStep3SummaryView extends StatelessWidget {
     );
   }
 
-  Widget _buildPaymentCard(BuildContext context) {
+  Widget _buildPaymentCard() {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
@@ -454,12 +547,15 @@ class OrderStep3SummaryView extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
+          const Row(
             children: [
-              const Icon(Icons.account_balance_wallet_outlined,
-                  color: Color(0xFF006699), size: 20),
-              const SizedBox(width: 8),
-              const Expanded(
+              Icon(
+                Icons.account_balance_wallet_outlined,
+                color: Color(0xFF006699),
+                size: 20,
+              ),
+              SizedBox(width: 8),
+              Expanded(
                 child: Text(
                   'Metode Pembayaran',
                   style: TextStyle(
@@ -469,109 +565,105 @@ class OrderStep3SummaryView extends StatelessWidget {
                   ),
                 ),
               ),
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFECFDF5),
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: const Color(0xFFA7F3D0)),
-                ),
-                child: Row(
-                  children: const [
-                    Icon(Icons.qr_code_scanner_rounded,
-                        size: 12, color: Color(0xFF059669)),
-                    SizedBox(width: 4),
-                    Text(
-                      'Bebas Biaya Admin',
-                      style: TextStyle(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w800,
-                        color: Color(0xFF059669),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
             ],
           ),
           const SizedBox(height: 12),
-          AnimatedTapFeedback(
-            scaleFactor: 0.98,
-            onTap: () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Metode pembayaran QRIS aktif. Kode QR akan otomatis digenerate saat servis selesai.'),
-                  duration: Duration(seconds: 2),
-                ),
-              );
-            },
-            child: Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: const Color(0xFFEFF6FF),
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: const Color(0xFFBFDBFE)),
-                boxShadow: const [
-                  BoxShadow(
-                    color: Color(0x0E006699),
-                    blurRadius: 6,
-                    offset: Offset(0, 2),
-                  ),
-                ],
-              ),
-              child: Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: const Color(0xFFDBEAFE)),
-                    ),
-                    child: const Icon(
-                      Icons.qr_code_2_rounded,
-                      size: 24,
-                      color: Color(0xFF006699),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: const [
-                        Text(
-                          'QRIS (Bebas Biaya Admin)',
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w800,
-                            color: Color(0xFF0F172A),
-                          ),
-                        ),
-                        SizedBox(height: 2),
-                        Text(
-                          'Scan via GoPay, OVO, Dana, BCA, Livin & semua bank saat selesai',
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w500,
-                            color: Color(0xFF64748B),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const Icon(Icons.check_circle_rounded,
-                      color: Color(0xFF006699), size: 20),
-                ],
-              ),
-            ),
+          _buildPaymentOption(
+            method: PaymentMethod.qris,
+            icon: Icons.qr_code_2_rounded,
+            title: 'QRIS (Bebas Biaya Admin)',
+            subtitle: 'Scan via GoPay, OVO, Dana, BCA & bank lainnya saat selesai',
+          ),
+          const SizedBox(height: 10),
+          _buildPaymentOption(
+            method: PaymentMethod.tunai,
+            icon: Icons.payments_outlined,
+            title: 'Tunai (Cash)',
+            subtitle: 'Bayar langsung kepada teknisi setelah pengerjaan selesai',
           ),
         ],
       ),
     );
   }
 
+  Widget _buildPaymentOption({
+    required PaymentMethod method,
+    required IconData icon,
+    required String title,
+    required String subtitle,
+  }) {
+    final isSelected = state.paymentMethod == method;
+    return AnimatedTapFeedback(
+      scaleFactor: 0.98,
+      onTap: () {
+        setState(() => state.paymentMethod = method);
+        widget.onStateChanged();
+      },
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: isSelected ? const Color(0xFFEFF6FF) : const Color(0xFFF8FAFC),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color:
+                isSelected ? const Color(0xFF006699) : const Color(0xFFE2E8F0),
+            width: isSelected ? 1.5 : 1.0,
+          ),
+        ),
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: const Color(0xFFDBEAFE)),
+              ),
+              child: Icon(icon, size: 22, color: const Color(0xFF006699)),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w800,
+                      color: Color(0xFF0F172A),
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    style: const TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w500,
+                      color: Color(0xFF64748B),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Icon(
+              isSelected
+                  ? Icons.check_circle_rounded
+                  : Icons.radio_button_off_rounded,
+              color: isSelected
+                  ? const Color(0xFF006699)
+                  : const Color(0xFF94A3B8),
+              size: 20,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildPriceBreakdownCard() {
+    final layananNama = state.selectedLayanan?.nama ?? 'Layanan Servis AC';
+
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
@@ -589,12 +681,11 @@ class OrderStep3SummaryView extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
+          const Row(
             children: [
-              const Icon(Icons.receipt_outlined,
-                  color: Color(0xFF006699), size: 20),
-              const SizedBox(width: 8),
-              const Expanded(
+              Icon(Icons.receipt_outlined, color: Color(0xFF006699), size: 20),
+              SizedBox(width: 8),
+              Expanded(
                 child: Text(
                   'Rincian Biaya Transparan',
                   style: TextStyle(
@@ -602,13 +693,10 @@ class OrderStep3SummaryView extends StatelessWidget {
                     fontWeight: FontWeight.w800,
                     color: AppColors.textHeadline,
                   ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
                 ),
               ),
-              const SizedBox(width: 8),
-              const Text(
-                'Garansi Harga Tetap',
+              Text(
+                'Tarif Resmi',
                 style: TextStyle(
                   fontSize: 10.5,
                   fontWeight: FontWeight.w600,
@@ -618,95 +706,19 @@ class OrderStep3SummaryView extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 14),
-
-          // Jasa Cuci Unit
           _buildPriceRow(
-            title: 'Jasa Cuci ${state.unitCount} Unit AC (${state.typeTitle} ${state.selectedPk})',
-            amount: 'Rp ${(state.serviceBasePrice / 1000).toInt()}.000',
+            title: layananNama,
+            amount: state.formattedBasePrice,
           ),
           const SizedBox(height: 8),
-
-          // Cek Manometer
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              const Expanded(
-                child: Text(
-                  'Cek Manometer Tekanan Freon & Ampere',
-                  style: TextStyle(fontSize: 12, color: Color(0xFF475569)),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-              const SizedBox(width: 8),
-              Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 6, vertical: 2),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFDCFCE7),
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    child: const Text(
-                      'GRATIS',
-                      style: TextStyle(
-                        fontSize: 9.5,
-                        fontWeight: FontWeight.w800,
-                        color: Color(0xFF16A34A),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  const Text('Rp 0',
-                      style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          color: Color(0xFF16A34A))),
-                ],
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-
-          // Biaya Transportasi
           _buildPriceRow(
-            title: 'Biaya Transportasi Armada (1.8 km)',
-            amount: 'Rp 10.000',
+            title: 'Biaya Tambahan',
+            amount: 'Rp 0',
           ),
-
-          if (state.bundleDiscount > 0) ...[
-            const SizedBox(height: 8),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: const [
-                Expanded(
-                  child: Text(
-                    'Promo Diskon Paket Servis (>1 Unit)',
-                    style: TextStyle(fontSize: 12, color: Color(0xFF059669)),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-                SizedBox(width: 8),
-                Text(
-                  '-Rp 25.000',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    color: Color(0xFF059669),
-                  ),
-                ),
-              ],
-            ),
-          ],
-
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 12),
             child: Divider(color: Color(0xFFE2E8F0)),
           ),
-
-          // Highlight Total Box
           Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
@@ -716,12 +728,12 @@ class OrderStep3SummaryView extends StatelessWidget {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Expanded(
+                const Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
-                    children: const [
+                    children: [
                       Text(
-                        'Estimasi Total',
+                        'Total Biaya',
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w600,
@@ -729,7 +741,7 @@ class OrderStep3SummaryView extends StatelessWidget {
                         ),
                       ),
                       Text(
-                        'Pembayaran Akhir',
+                        'Sesuai Tarif Layanan',
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w800,
@@ -740,16 +752,13 @@ class OrderStep3SummaryView extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 8),
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(
-                    state.formattedTotal,
-                    style: const TextStyle(
-                      fontSize: 22,
-                      fontWeight: FontWeight.w800,
-                      color: Color(0xFF006699),
-                      letterSpacing: -0.5,
-                    ),
+                Text(
+                  state.formattedTotal,
+                  style: const TextStyle(
+                    fontSize: 21,
+                    fontWeight: FontWeight.w800,
+                    color: Color(0xFF006699),
+                    letterSpacing: -0.5,
                   ),
                 ),
               ],
@@ -767,7 +776,7 @@ class OrderStep3SummaryView extends StatelessWidget {
         Expanded(
           child: Text(
             title,
-            style: const TextStyle(fontSize: 12, color: Color(0xFF475569)),
+            style: const TextStyle(fontSize: 12.5, color: Color(0xFF475569)),
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
           ),
@@ -776,11 +785,10 @@ class OrderStep3SummaryView extends StatelessWidget {
         Text(
           amount,
           style: const TextStyle(
-            fontSize: 12.5,
+            fontSize: 13,
             fontWeight: FontWeight.w700,
             color: Color(0xFF0F172A),
           ),
-          maxLines: 1,
         ),
       ],
     );

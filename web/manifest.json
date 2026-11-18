@@ -1,6 +1,6 @@
 {
-    "name": "acpair2",
-    "short_name": "acpair2",
+    "name": "acpair_pelanggan",
+    "short_name": "acpair_pelanggan",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",

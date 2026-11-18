@@ -90,12 +90,12 @@ BEGIN
         BLOCK "040904e4"
         BEGIN
             VALUE "CompanyName", "com.example" "\0"
-            VALUE "FileDescription", "acpair2" "\0"
+            VALUE "FileDescription", "acpair_pelanggan" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
-            VALUE "InternalName", "acpair2" "\0"
+            VALUE "InternalName", "acpair_pelanggan" "\0"
             VALUE "LegalCopyright", "Copyright (C) 2026 com.example. All rights reserved." "\0"
-            VALUE "OriginalFilename", "acpair2.exe" "\0"
-            VALUE "ProductName", "acpair2" "\0"
+            VALUE "OriginalFilename", "acpair_pelanggan.exe" "\0"
+            VALUE "ProductName", "acpair_pelanggan" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END

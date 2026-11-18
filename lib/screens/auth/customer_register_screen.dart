@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../../theme/app_colors.dart';
 import 'location_confirmation_screen.dart';
 
@@ -17,13 +18,15 @@ class CustomerRegisterScreen extends StatefulWidget {
 class _CustomerRegisterScreenState extends State<CustomerRegisterScreen> {
   late final TextEditingController _nameController;
   late final TextEditingController _phoneController;
+  final TextEditingController _pinController = TextEditingController();
+  bool _obscurePin = true;
 
   @override
   void initState() {
     super.initState();
-    _nameController = TextEditingController(text: 'Budi Setiawan');
+    _nameController = TextEditingController();
     _phoneController = TextEditingController(
-      text: widget.initialPhone ?? '813-8821-9901',
+      text: widget.initialPhone ?? '',
     );
   }
 
@@ -31,39 +34,47 @@ class _CustomerRegisterScreenState extends State<CustomerRegisterScreen> {
   void dispose() {
     _nameController.dispose();
     _phoneController.dispose();
+    _pinController.dispose();
     super.dispose();
+  }
+
+  void _showError(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: AppColors.error,
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
   }
 
   void _handleSubmit() {
     final name = _nameController.text.trim();
     final phone = _phoneController.text.trim();
+    final pin = _pinController.text.trim();
 
     if (name.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text("Silakan masukkan nama lengkap."),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+      _showError('Silakan masukkan nama lengkap.');
       return;
     }
 
     if (phone.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text("Silakan masukkan nomor WhatsApp."),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+      _showError('Silakan masukkan nomor WhatsApp.');
       return;
     }
 
-    // Lanjut ke Layar 3: Konfirmasi Titik Lokasi Rumah (Geolokasi)
+    if (pin.length != 6 || !RegExp(r'^\d{6}$').hasMatch(pin)) {
+      _showError('PIN harus terdiri dari 6 digit angka.');
+      return;
+    }
+
+    // Lanjut ke Konfirmasi Titik Lokasi Rumah & Verifikasi OTP
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => LocationConfirmationScreen(
           customerName: name,
           customerPhone: phone,
+          customerPin: pin,
         ),
       ),
     );
@@ -358,7 +369,99 @@ class _CustomerRegisterScreenState extends State<CustomerRegisterScreen> {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 36),
+                  const SizedBox(height: 22),
+
+                  // Form Input 3: PIN Keamanan (6 Digit)
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: RichText(
+                      text: const TextSpan(
+                        style: TextStyle(
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.textHeadline,
+                        ),
+                        children: [
+                          TextSpan(text: 'PIN Keamanan (6 Digit) '),
+                          TextSpan(
+                            text: '*',
+                            style: TextStyle(color: Color(0xFFEF4444)),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+
+                  Container(
+                    width: double.infinity,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: const Color(0xFFE2E8F0)),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: Color(0x05000000),
+                          blurRadius: 8,
+                          offset: Offset(0, 2),
+                        ),
+                      ],
+                    ),
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.lock_outline_rounded,
+                          color: Color(0xFF64748B),
+                          size: 22,
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: TextField(
+                            controller: _pinController,
+                            keyboardType: TextInputType.number,
+                            obscureText: _obscurePin,
+                            maxLength: 6,
+                            inputFormatters: [
+                              FilteringTextInputFormatter.digitsOnly,
+                            ],
+                            style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700,
+                              color: Color(0xFF0F172A),
+                              letterSpacing: 3.0,
+                            ),
+                            decoration: const InputDecoration(
+                              hintText: 'Masukkan 6 digit PIN',
+                              hintStyle: TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w500,
+                                color: Color(0xFF94A3B8),
+                                letterSpacing: 0,
+                              ),
+                              counterText: '',
+                              border: InputBorder.none,
+                              contentPadding: EdgeInsets.symmetric(vertical: 16),
+                            ),
+                          ),
+                        ),
+                        IconButton(
+                          icon: Icon(
+                            _obscurePin
+                                ? Icons.visibility_off_outlined
+                                : Icons.visibility_outlined,
+                            color: const Color(0xFF64748B),
+                            size: 20,
+                          ),
+                          onPressed: () {
+                            setState(() => _obscurePin = !_obscurePin);
+                          },
+                          splashRadius: 20,
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 32),
 
                   // Primary CTA Button
                   SizedBox(

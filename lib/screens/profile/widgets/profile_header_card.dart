@@ -93,7 +93,7 @@ class ProfileHeaderCard extends StatelessWidget {
 
                 const SizedBox(width: 14),
 
-                // 2. User Name, Phone & Email
+                // 2. User Name & Phone
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -103,7 +103,9 @@ class ProfileHeaderCard extends StatelessWidget {
                         children: [
                           Flexible(
                             child: Text(
-                              profile.name,
+                              profile.name.trim().isNotEmpty
+                                  ? profile.name.trim()
+                                  : 'Pelanggan',
                               style: const TextStyle(
                                 fontSize: 17,
                                 fontWeight: FontWeight.w900,
@@ -152,14 +154,16 @@ class ProfileHeaderCard extends StatelessWidget {
                           ),
                         ],
                       ),
-                      const SizedBox(height: 4),
+                      const SizedBox(height: 6),
                       FittedBox(
                         fit: BoxFit.scaleDown,
                         alignment: Alignment.centerLeft,
                         child: Row(
                           children: [
                             Text(
-                              profile.phoneNumber,
+                              profile.phoneNumber.trim().isNotEmpty
+                                  ? profile.phoneNumber.trim()
+                                  : '-',
                               style: const TextStyle(
                                 fontSize: 12.5,
                                 fontWeight: FontWeight.w600,
@@ -187,16 +191,6 @@ class ProfileHeaderCard extends StatelessWidget {
                             ),
                           ],
                         ),
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        profile.email,
-                        style: const TextStyle(
-                          fontSize: 11.5,
-                          color: Color(0xFF64748B),
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
                       ),
                     ],
                   ),

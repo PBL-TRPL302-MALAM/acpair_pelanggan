@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:acpair2/models/qris_payment_model.dart';
-import 'package:acpair2/models/order_booking_model.dart';
-import 'package:acpair2/screens/payment/qris_payment_screen.dart';
-import 'package:acpair2/screens/order/steps/order_step3_summary_view.dart';
+import 'package:acpair_pelanggan/models/qris_payment_model.dart';
+import 'package:acpair_pelanggan/models/order_booking_model.dart';
+import 'package:acpair_pelanggan/screens/payment/qris_payment_screen.dart';
+import 'package:acpair_pelanggan/screens/order/steps/order_step3_summary_view.dart';
 
 void main() {
   group('Halaman Pembayaran QRIS & Integrasi Midtrans Core API', () {

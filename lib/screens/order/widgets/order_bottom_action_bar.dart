@@ -6,6 +6,7 @@ class OrderBottomActionBar extends StatelessWidget {
   final String buttonText;
   final VoidCallback onButtonPressed;
   final bool isEnabled;
+  final bool isLoading;
 
   const OrderBottomActionBar({
     super.key,
@@ -13,18 +14,21 @@ class OrderBottomActionBar extends StatelessWidget {
     required this.buttonText,
     required this.onButtonPressed,
     this.isEnabled = true,
+    this.isLoading = false,
   });
 
   @override
   Widget build(BuildContext context) {
+    final canTap = isEnabled && !isLoading;
+
     return Container(
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
-      decoration: BoxDecoration(
+      decoration: const BoxDecoration(
         color: Colors.white,
-        border: const Border(
+        border: Border(
           top: BorderSide(color: Color(0xFFE2E8F0), width: 1),
         ),
-        boxShadow: const [
+        boxShadow: [
           BoxShadow(
             color: Color(0x0A000000),
             blurRadius: 10,
@@ -36,7 +40,7 @@ class OrderBottomActionBar extends StatelessWidget {
         top: false,
         child: Row(
           children: [
-            // Left: Estimasi Harga with smooth animated number transition
+            // Left: Estimasi Harga
             Expanded(
               flex: 5,
               child: Column(
@@ -44,7 +48,7 @@ class OrderBottomActionBar extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Text(
-                    'Estimasi Harga',
+                    'Total Biaya',
                     style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
@@ -63,7 +67,10 @@ class OrderBottomActionBar extends StatelessWidget {
                             begin: const Offset(0.0, 0.25),
                             end: Offset.zero,
                           ).animate(animation),
-                          child: FadeTransition(opacity: animation, child: child),
+                          child: FadeTransition(
+                            opacity: animation,
+                            child: child,
+                          ),
                         );
                       },
                       child: Text(
@@ -84,20 +91,23 @@ class OrderBottomActionBar extends StatelessWidget {
 
             const SizedBox(width: 12),
 
-            // Right: CTA Button with tactile micro-bounce
+            // Right: CTA Button
             Expanded(
               flex: 6,
               child: AnimatedTapFeedback(
                 scaleFactor: 0.96,
-                onTap: isEnabled ? onButtonPressed : null,
+                onTap: canTap ? onButtonPressed : null,
                 child: Container(
-                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  padding: const EdgeInsets.symmetric(
+                    vertical: 14,
+                    horizontal: 10,
+                  ),
                   decoration: BoxDecoration(
-                    color: isEnabled
+                    color: canTap
                         ? const Color(0xFF006699)
                         : const Color(0xFF94A3B8),
                     borderRadius: BorderRadius.circular(14),
-                    boxShadow: isEnabled
+                    boxShadow: canTap
                         ? const [
                             BoxShadow(
                               color: Color(0x25006699),
@@ -107,30 +117,42 @@ class OrderBottomActionBar extends StatelessWidget {
                           ]
                         : null,
                   ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Flexible(
-                        child: Text(
-                          buttonText,
-                          style: const TextStyle(
-                            fontSize: 13.5,
-                            fontWeight: FontWeight.w700,
-                            color: Colors.white,
-                            letterSpacing: 0.2,
+                  child: isLoading
+                      ? const Center(
+                          child: SizedBox(
+                            width: 19,
+                            height: 19,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2.3,
+                              valueColor:
+                                  AlwaysStoppedAnimation<Color>(Colors.white),
+                            ),
                           ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
+                        )
+                      : Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Flexible(
+                              child: Text(
+                                buttonText,
+                                style: const TextStyle(
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: Colors.white,
+                                  letterSpacing: 0.2,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            const Icon(
+                              Icons.arrow_forward_rounded,
+                              size: 16,
+                              color: Colors.white,
+                            ),
+                          ],
                         ),
-                      ),
-                      const SizedBox(width: 6),
-                      const Icon(
-                        Icons.arrow_forward_rounded,
-                        size: 16,
-                        color: Colors.white,
-                      ),
-                    ],
-                  ),
                 ),
               ),
             ),

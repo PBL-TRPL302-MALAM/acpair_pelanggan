@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:acpair2/main.dart';
-import 'package:acpair2/widgets/otp_modal_sheet.dart';
-import 'package:acpair2/screens/auth/account_not_found_screen.dart';
-import 'package:acpair2/screens/auth/customer_register_screen.dart';
-import 'package:acpair2/screens/auth/location_confirmation_screen.dart';
-import 'package:acpair2/screens/main_navigation_shell.dart';
+import 'package:acpair_pelanggan/main.dart';
+import 'package:acpair_pelanggan/widgets/otp_modal_sheet.dart';
+import 'package:acpair_pelanggan/screens/auth/account_not_found_screen.dart';
+import 'package:acpair_pelanggan/screens/auth/customer_register_screen.dart';
+import 'package:acpair_pelanggan/screens/auth/location_confirmation_screen.dart';
+import 'package:acpair_pelanggan/screens/main_navigation_shell.dart';
 
 void main() {
   testWidgets('ACPair login screen smoke test', (WidgetTester tester) async {

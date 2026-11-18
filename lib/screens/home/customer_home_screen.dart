@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
-import '../../data/mock_home_data.dart';
 import '../../data/order_manager.dart';
-import '../order/order_booking_wizard_screen.dart';
+import '../../models/layanan_model.dart';
+import '../../services/api_service.dart';
+import '../../theme/app_colors.dart';
 import '../activity/customer_activity_screen.dart';
+import '../order/order_booking_wizard_screen.dart';
 import 'widgets/active_order_banner.dart';
 import 'widgets/active_order_bottom_sheet.dart';
 import 'widgets/guarantee_standard_section.dart';
@@ -34,6 +36,12 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
   double _scrollProgress = 0.0;
   late bool _hasActiveOrder;
 
+  String _customerName = 'Pelanggan ACPair';
+  List<LayananModel> _layananList = [];
+  bool _isLoadingLayanan = true;
+  String? _layananError;
+  String _searchQuery = '';
+
   @override
   void initState() {
     super.initState();
@@ -41,6 +49,61 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
         widget.initialShowActiveOrder || OrderManager.hasActiveOrder.value;
     OrderManager.hasActiveOrder.addListener(_syncActiveOrder);
     _scrollController.addListener(_onScroll);
+    _loadCustomerName();
+    _fetchLayanan();
+  }
+
+  Future<void> _loadCustomerName() async {
+    try {
+      final savedName = await ApiService.getUserName();
+      if (mounted && savedName != null && savedName.trim().isNotEmpty) {
+        setState(() => _customerName = savedName.trim());
+      }
+    } catch (_) {
+      // Tetap gunakan nama fallback jika SharedPreferences belum tersedia
+    }
+  }
+
+  Future<void> _fetchLayanan() async {
+    if (mounted) {
+      setState(() {
+        _isLoadingLayanan = true;
+        _layananError = null;
+      });
+    }
+
+    try {
+      final items = await ApiService.getLayanan();
+      if (!mounted) return;
+      setState(() {
+        _layananList = items;
+        _isLoadingLayanan = false;
+        _layananError = null;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _isLoadingLayanan = false;
+        _layananError = e.toString().replaceFirst('Exception: ', '');
+      });
+    }
+  }
+
+  Future<void> _handleRefresh() async {
+    await Future.wait([
+      _loadCustomerName(),
+      _fetchLayanan(),
+    ]);
+  }
+
+  List<LayananModel> get _filteredLayanan {
+    final query = _searchQuery.trim().toLowerCase();
+    if (query.isEmpty) return _layananList;
+    return _layananList.where((item) {
+      return item.nama.toLowerCase().contains(query) ||
+          item.deskripsi.toLowerCase().contains(query) ||
+          (item.kategori?.toLowerCase().contains(query) ?? false);
+    }).toList();
   }
 
   void _syncActiveOrder() {
@@ -69,13 +132,12 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
     super.dispose();
   }
 
-
-
-  void _navigateToBooking({String? categoryTitle}) {
+  void _navigateToBooking({int? layananId, String? categoryTitle}) {
     Navigator.push(
       context,
       MaterialPageRoute(
         builder: (_) => OrderBookingWizardScreen(
+          initialLayananId: layananId,
           initialCategoryTitle: categoryTitle,
         ),
       ),
@@ -116,67 +178,119 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
             child: Stack(
               children: [
                 // 1. Scrollable Content (starts right beneath the fixed top bar)
-                SingleChildScrollView(
-                  controller: _scrollController,
-                  physics: const BouncingScrollPhysics(),
-                  padding: EdgeInsets.fromLTRB(
-                    18,
-                    68,
-                    18,
-                    _hasActiveOrder ? 200 : 28,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // Search & Katalog Bar
-                      HomeSearchBar(
-                        controller: _searchController,
-                        onKatalogTap: () => _navigateToBooking(),
-                      ),
-                      const SizedBox(height: 16),
+                RefreshIndicator(
+                  onRefresh: _handleRefresh,
+                  color: AppColors.primaryBlue,
+                  edgeOffset: 64,
+                  child: SingleChildScrollView(
+                    controller: _scrollController,
+                    physics: const AlwaysScrollableScrollPhysics(
+                      parent: BouncingScrollPhysics(),
+                    ),
+                    padding: EdgeInsets.fromLTRB(
+                      18,
+                      68,
+                      18,
+                      _hasActiveOrder ? 200 : 28,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // Greeting Nama Pelanggan yang Sedang Login
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 12),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    const Text(
+                                      'Selamat datang kembali,',
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w600,
+                                        color: AppColors.textSubtitle,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      'Halo, $_customerName',
+                                      style: const TextStyle(
+                                        fontSize: 18,
+                                        fontWeight: FontWeight.w800,
+                                        color: AppColors.textHeadline,
+                                        letterSpacing: -0.3,
+                                      ),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
 
-                      // 3. Ongoing Order Banner (Jika ada pesanan berjalan)
-                      if (_hasActiveOrder) ...[
-                        ActiveOrderBanner(
-                          order: OrderManager.activeOrder.value ??
-                              MockHomeRepository.sampleActiveOrder,
-                          onLihatPetaTap: _navigateToTracking,
+                        // Search & Katalog Bar
+                        HomeSearchBar(
+                          controller: _searchController,
+                          onChanged: (value) {
+                            setState(() => _searchQuery = value);
+                          },
+                          onKatalogTap: () => _navigateToBooking(),
                         ),
                         const SizedBox(height: 16),
+
+                        // 3. Ongoing Order Banner (Jika ada pesanan berjalan)
+                        if (_hasActiveOrder &&
+                            OrderManager.activeOrder.value != null) ...[
+                          ActiveOrderBanner(
+                            order: OrderManager.activeOrder.value!,
+                            onLihatPetaTap: _navigateToTracking,
+                          ),
+                          const SizedBox(height: 16),
+                        ],
+
+                        // 4. Hero Banner (Service AC Terpercaya)
+                        HomeHeroBanner(
+                          onPesanSekarangTap: () => _navigateToBooking(),
+                        ),
+                        const SizedBox(height: 22),
+
+                        // 5. Katalog Layanan Dinamis dari GET /layanan
+                        ServiceGridSection(
+                          layananList: _filteredLayanan,
+                          isLoading: _isLoadingLayanan,
+                          errorMessage: _layananError,
+                          onRetry: _fetchLayanan,
+                          onLayananTap: (layanan) => _navigateToBooking(
+                            layananId: layanan.id,
+                            categoryTitle: layanan.nama,
+                          ),
+                          onPilihJadwalkanTap: () => _navigateToBooking(),
+                        ),
+                        const SizedBox(height: 22),
+
+                        // 6. ACPair Guarantee Standard
+                        GuaranteeStandardSection(
+                          onStandardInfoTap: () => _showFeedback(
+                            'ACPair Guarantee: Standar SOP bergaransi 30 hari & teknisi BNSP.',
+                          ),
+                        ),
+                        const SizedBox(height: 22),
+
+                        // 7. Tips Perawatan AC
+                        MaintenanceTipsSection(
+                          onTipTap: (tip) => _showFeedback(
+                            'Membuka artikel: ${tip.title}',
+                          ),
+                          onBacaEdukasiTap: () => _showFeedback(
+                            'Membuka pusat artikel edukasi perawatan AC.',
+                          ),
+                        ),
                       ],
-
-                      // 4. Hero Banner (Service AC Terpercaya)
-                      HomeHeroBanner(
-                        onPesanSekarangTap: () => _navigateToBooking(),
-                      ),
-                      const SizedBox(height: 22),
-
-                      // 5. Kategori Layanan Grid (4 Pilihan)
-                      ServiceGridSection(
-                        onCategoryTap: (cat) =>
-                            _navigateToBooking(categoryTitle: cat.title),
-                        onPilihJadwalkanTap: () => _navigateToBooking(),
-                      ),
-                      const SizedBox(height: 22),
-
-                      // 6. ACPair Guarantee Standard
-                      GuaranteeStandardSection(
-                        onStandardInfoTap: () => _showFeedback(
-                          'ACPair Guarantee: Standar SOP bergaransi 30 hari & teknisi BNSP.',
-                        ),
-                      ),
-                      const SizedBox(height: 22),
-
-                      // 7. Tips Perawatan AC
-                      MaintenanceTipsSection(
-                        onTipTap: (tip) => _showFeedback(
-                          'Membuka artikel: ${tip.title}',
-                        ),
-                        onBacaEdukasiTap: () => _showFeedback(
-                          'Membuka pusat artikel edukasi perawatan AC.',
-                        ),
-                      ),
-                    ],
+                    ),
                   ),
                 ),
 
@@ -200,14 +314,13 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                 ),
 
                 // Floating Live Tracking Card (Tampil di bagian bawah jika pesanan aktif)
-                if (_hasActiveOrder)
+                if (_hasActiveOrder && OrderManager.activeOrder.value != null)
                   Positioned(
                     left: 14,
                     right: 14,
                     bottom: 12,
                     child: ActiveOrderBottomSheet(
-                      order: OrderManager.activeOrder.value ??
-                          MockHomeRepository.sampleActiveOrder,
+                      order: OrderManager.activeOrder.value!,
                       onChatTap: () => _showFeedback(
                         'Menghubungi Teknisi via WhatsApp ACPair...',
                       ),

@@ -1,19 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:acpair2/data/order_manager.dart';
-import 'package:acpair2/screens/home/customer_home_screen.dart';
-import 'package:acpair2/screens/home/widgets/home_top_bar.dart';
-import 'package:acpair2/screens/activity/customer_activity_screen.dart';
-import 'package:acpair2/screens/profile/customer_profile_screen.dart';
-import 'package:acpair2/screens/profile/widgets/registered_ac_units_sheet.dart';
-import 'package:acpair2/screens/profile/widgets/saved_addresses_sheet.dart';
-import 'package:acpair2/screens/profile/dialogs/logout_confirmation_dialog.dart';
-import 'package:acpair2/screens/profile/widgets/invoice_history_sheet.dart';
-import 'package:acpair2/screens/profile/widgets/customer_care_sheet.dart';
-import 'package:acpair2/screens/profile/widgets/bnsp_standard_sheet.dart';
-import 'package:acpair2/screens/profile/widgets/profile_settings_sheet.dart';
-import 'package:acpair2/screens/profile/widgets/avatar_picker_sheet.dart';
-import 'package:acpair2/screens/main_navigation_shell.dart';
+import 'package:acpair_pelanggan/data/order_manager.dart';
+import 'package:acpair_pelanggan/screens/home/customer_home_screen.dart';
+import 'package:acpair_pelanggan/screens/home/widgets/home_top_bar.dart';
+import 'package:acpair_pelanggan/screens/activity/customer_activity_screen.dart';
+import 'package:acpair_pelanggan/screens/profile/customer_profile_screen.dart';
+import 'package:acpair_pelanggan/screens/profile/widgets/registered_ac_units_sheet.dart';
+import 'package:acpair_pelanggan/screens/profile/widgets/saved_addresses_sheet.dart';
+import 'package:acpair_pelanggan/screens/profile/dialogs/logout_confirmation_dialog.dart';
+import 'package:acpair_pelanggan/screens/profile/widgets/invoice_history_sheet.dart';
+import 'package:acpair_pelanggan/screens/profile/widgets/customer_care_sheet.dart';
+import 'package:acpair_pelanggan/screens/profile/widgets/bnsp_standard_sheet.dart';
+import 'package:acpair_pelanggan/screens/profile/widgets/profile_settings_sheet.dart';
+import 'package:acpair_pelanggan/screens/profile/widgets/avatar_picker_sheet.dart';
+import 'package:acpair_pelanggan/screens/main_navigation_shell.dart';
 
 void main() {
   setUp(() {

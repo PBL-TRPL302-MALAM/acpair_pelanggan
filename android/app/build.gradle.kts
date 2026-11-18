@@ -5,7 +5,7 @@ plugins {
 }
 
 android {
-    namespace = "com.example.acpair2"
+    namespace = "com.example.acpair_pelanggan"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -16,7 +16,7 @@ android {
 
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "com.example.acpair2"
+        applicationId = "com.example.acpair_pelanggan"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion

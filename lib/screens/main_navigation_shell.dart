@@ -18,11 +18,24 @@ class MainNavigationShell extends StatefulWidget {
 
 class _MainNavigationShellState extends State<MainNavigationShell> {
   late int _currentIndex;
+  final GlobalKey<CustomerActivityScreenState> _activityKey =
+      GlobalKey<CustomerActivityScreenState>();
+  final GlobalKey<CustomerProfileScreenState> _profileKey =
+      GlobalKey<CustomerProfileScreenState>();
 
   @override
   void initState() {
     super.initState();
     _currentIndex = widget.initialIndex;
+  }
+
+  void _selectTab(int index) {
+    setState(() => _currentIndex = index);
+    if (index == 1) {
+      _activityKey.currentState?.refreshOrders();
+    } else if (index == 2) {
+      _profileKey.currentState?.refreshProfile();
+    }
   }
 
   @override
@@ -33,16 +46,17 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
         index: _currentIndex,
         children: [
           CustomerHomeScreen(
-            onOpenActiveOrderTracking: () =>
-                setState(() => _currentIndex = 1),
-            onOpenProfile: () => setState(() => _currentIndex = 2),
+            onOpenActiveOrderTracking: () => _selectTab(1),
+            onOpenProfile: () => _selectTab(2),
           ),
           CustomerActivityScreen(
-            onBackToHome: () => setState(() => _currentIndex = 0),
-            onOpenProfile: () => setState(() => _currentIndex = 2),
+            key: _activityKey,
+            onBackToHome: () => _selectTab(0),
+            onOpenProfile: () => _selectTab(2),
           ),
           CustomerProfileScreen(
-            onNavigateToActivity: () => setState(() => _currentIndex = 1),
+            key: _profileKey,
+            onNavigateToActivity: () => _selectTab(1),
           ),
         ],
       ),
@@ -70,19 +84,19 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
                   icon: Icons.home_rounded,
                   label: 'Beranda',
                   isSelected: _currentIndex == 0,
-                  onTap: () => setState(() => _currentIndex = 0),
+                  onTap: () => _selectTab(0),
                 ),
                 _NavBarItem(
                   icon: Icons.assignment_rounded,
                   label: 'Aktivitas',
                   isSelected: _currentIndex == 1,
-                  onTap: () => setState(() => _currentIndex = 1),
+                  onTap: () => _selectTab(1),
                 ),
                 _NavBarItem(
                   icon: Icons.person_rounded,
                   label: 'Profil',
                   isSelected: _currentIndex == 2,
-                  onTap: () => setState(() => _currentIndex = 2),
+                  onTap: () => _selectTab(2),
                 ),
               ],
             ),

@@ -49,9 +49,11 @@ class RegisteredAcUnitModel {
 
 class UserAddressModel {
   final String id;
-  final String label; // contoh: Rumah Utama, Apartemen
+  final String label;
   final String fullAddress;
-  final String detailNote; // patokan / pagar / satpam
+  final String detailNote;
+  final double? latitude;
+  final double? longitude;
   final bool isPrimary;
 
   const UserAddressModel({
@@ -59,6 +61,8 @@ class UserAddressModel {
     required this.label,
     required this.fullAddress,
     this.detailNote = '',
+    this.latitude,
+    this.longitude,
     this.isPrimary = false,
   });
 
@@ -67,6 +71,8 @@ class UserAddressModel {
     String? label,
     String? fullAddress,
     String? detailNote,
+    double? latitude,
+    double? longitude,
     bool? isPrimary,
   }) {
     return UserAddressModel(
@@ -74,56 +80,62 @@ class UserAddressModel {
       label: label ?? this.label,
       fullAddress: fullAddress ?? this.fullAddress,
       detailNote: detailNote ?? this.detailNote,
+      latitude: latitude ?? this.latitude,
+      longitude: longitude ?? this.longitude,
       isPrimary: isPrimary ?? this.isPrimary,
     );
   }
 }
 
 class UserProfileModel {
+  final String id;
   final String name;
   final String phoneNumber;
-  final String email;
+  final String alamatDetail;
+  final double? lokasiLat;
+  final double? lokasiLng;
   final String avatarAsset;
-  final String memberTier;
   final bool isPhoneVerified;
   final int registeredUnitsCount;
   final int completedServicesCount;
-  final int warrantyDaysLeft;
 
   const UserProfileModel({
-    this.name = 'Fauzi Saputra',
-    this.phoneNumber = '+62 812-8821-9902',
-    this.email = 'fauzi.saputra@example.com',
+    this.id = '',
+    this.name = '',
+    this.phoneNumber = '',
+    this.alamatDetail = '',
+    this.lokasiLat,
+    this.lokasiLng,
     this.avatarAsset = 'icon/customer_avatar.jpg',
-    this.memberTier = 'ACPair Prioritas • Gold Member',
     this.isPhoneVerified = true,
-    this.registeredUnitsCount = 3,
-    this.completedServicesCount = 14,
-    this.warrantyDaysLeft = 30,
+    this.registeredUnitsCount = 0,
+    this.completedServicesCount = 0,
   });
 
   UserProfileModel copyWith({
+    String? id,
     String? name,
     String? phoneNumber,
-    String? email,
+    String? alamatDetail,
+    double? lokasiLat,
+    double? lokasiLng,
     String? avatarAsset,
-    String? memberTier,
     bool? isPhoneVerified,
     int? registeredUnitsCount,
     int? completedServicesCount,
-    int? warrantyDaysLeft,
   }) {
     return UserProfileModel(
+      id: id ?? this.id,
       name: name ?? this.name,
       phoneNumber: phoneNumber ?? this.phoneNumber,
-      email: email ?? this.email,
+      alamatDetail: alamatDetail ?? this.alamatDetail,
+      lokasiLat: lokasiLat ?? this.lokasiLat,
+      lokasiLng: lokasiLng ?? this.lokasiLng,
       avatarAsset: avatarAsset ?? this.avatarAsset,
-      memberTier: memberTier ?? this.memberTier,
       isPhoneVerified: isPhoneVerified ?? this.isPhoneVerified,
       registeredUnitsCount: registeredUnitsCount ?? this.registeredUnitsCount,
       completedServicesCount:
           completedServicesCount ?? this.completedServicesCount,
-      warrantyDaysLeft: warrantyDaysLeft ?? this.warrantyDaysLeft,
     );
   }
 }

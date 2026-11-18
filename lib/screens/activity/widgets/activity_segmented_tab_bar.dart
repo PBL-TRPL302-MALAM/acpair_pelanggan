@@ -10,7 +10,7 @@ class ActivitySegmentedTabBar extends StatelessWidget {
     super.key,
     required this.selectedIndex,
     this.inProcessCount = 0,
-    this.historyCount = 14,
+    this.historyCount = 0,
     required this.onTabSelected,
   });
 

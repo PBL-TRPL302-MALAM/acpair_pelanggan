@@ -1,18 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:acpair2/data/order_manager.dart';
-import 'package:acpair2/models/activity_order_model.dart';
-import 'package:acpair2/screens/activity/customer_activity_screen.dart';
-import 'package:acpair2/screens/activity/views/activity_arrived_view.dart';
-import 'package:acpair2/screens/activity/views/activity_completed_view.dart';
-import 'package:acpair2/screens/activity/views/activity_en_route_view.dart';
-import 'package:acpair2/screens/activity/views/activity_in_progress_view.dart';
-import 'package:acpair2/screens/activity/views/activity_live_tracking_sheet.dart';
-import 'package:acpair2/screens/activity/widgets/active_order_card.dart';
-import 'package:acpair2/screens/activity/widgets/activity_empty_state_card.dart';
-import 'package:acpair2/screens/activity/widgets/history_service_card.dart';
-import 'package:acpair2/screens/payment/qris_payment_screen.dart';
-import 'package:acpair2/screens/main_navigation_shell.dart';
+import 'package:acpair_pelanggan/data/order_manager.dart';
+import 'package:acpair_pelanggan/models/activity_order_model.dart';
+import 'package:acpair_pelanggan/screens/activity/customer_activity_screen.dart';
+import 'package:acpair_pelanggan/screens/activity/views/activity_arrived_view.dart';
+import 'package:acpair_pelanggan/screens/activity/views/activity_completed_view.dart';
+import 'package:acpair_pelanggan/screens/activity/views/activity_en_route_view.dart';
+import 'package:acpair_pelanggan/screens/activity/views/activity_in_progress_view.dart';
+import 'package:acpair_pelanggan/screens/activity/views/activity_live_tracking_sheet.dart';
+import 'package:acpair_pelanggan/screens/activity/widgets/active_order_card.dart';
+import 'package:acpair_pelanggan/screens/activity/widgets/activity_empty_state_card.dart';
+import 'package:acpair_pelanggan/screens/activity/widgets/history_service_card.dart';
+import 'package:acpair_pelanggan/screens/payment/qris_payment_screen.dart';
+import 'package:acpair_pelanggan/screens/main_navigation_shell.dart';
 
 void main() {
   setUp(() {

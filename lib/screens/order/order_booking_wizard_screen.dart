@@ -1,23 +1,29 @@
 import 'package:flutter/material.dart';
-import '../../data/order_manager.dart';
-import '../../data/mock_home_data.dart';
+import '../../models/layanan_model.dart';
 import '../../models/order_booking_model.dart';
+import '../../models/unit_ac_model.dart';
+import '../../services/api_service.dart';
+import '../../services/location_service.dart';
 import '../../theme/app_colors.dart';
+import '../main_navigation_shell.dart';
 import 'steps/order_step1_unit_view.dart';
 import 'steps/order_step2_complaint_view.dart';
 import 'steps/order_step3_summary_view.dart';
-import 'technician_matching_screen.dart';
 import 'widgets/order_bottom_action_bar.dart';
 import 'widgets/order_step_indicator.dart';
 
 class OrderBookingWizardScreen extends StatefulWidget {
   final int initialStep;
+  final int? initialLayananId;
   final String? initialCategoryTitle;
+  final int? initialUnitAcId;
 
   const OrderBookingWizardScreen({
     super.key,
     this.initialStep = 1,
+    this.initialLayananId,
     this.initialCategoryTitle,
+    this.initialUnitAcId,
   });
 
   @override
@@ -29,62 +35,446 @@ class _OrderBookingWizardScreenState extends State<OrderBookingWizardScreen> {
   late int _currentStep;
   late final OrderBookingState _state;
 
+  List<LayananModel> _layananList = [];
+  bool _isLoadingLayanan = true;
+  String? _layananError;
+
+  List<UnitAcModel> _unitAcList = [];
+  bool _isLoadingUnits = true;
+  String? _unitsError;
+
+  String _pelangganId = '';
+  bool _isSubmitting = false;
+
   @override
   void initState() {
     super.initState();
     _currentStep = widget.initialStep;
     _state = OrderBookingState();
+    _loadInitialData();
   }
 
-  void _handleNextStep() {
-    if (_currentStep == 1) {
-      setState(() => _currentStep = 2);
-    } else if (_currentStep == 2) {
-      setState(() => _currentStep = 3);
-    } else if (_currentStep == 3) {
-      // Set order aktif sebelum navigasi agar state tersimpan rapi
-      OrderManager.startSearchingOrder(
-        customOrder: ActiveOrderModel(
-          orderId: 'KT-88421',
-          serviceTitle: 'Cuci AC ${_state.unitCount} Unit',
-          serviceDetail:
-              '${_state.unitCount}x Cuci AC ${_state.selectedBrand} ${_state.selectedPk} • ${_state.formattedTotal} (Bayar di Akhir)',
-          technicianName: 'Mas Adi Nugroho',
-          technicianRating: 4.9,
-          vehiclePlate: 'Vario B 4921 TXC',
-          certification: 'Mitra BNSP',
-          etaMinutes: 12,
-          etaTime: '14:15 WIB',
-          stepIndex: 1,
+  Future<void> _loadInitialData() async {
+    _pelangganId = (await ApiService.getUserId() ?? '').trim();
+
+    await Future.wait([
+      _fetchLayanan(),
+      _fetchUnitAc(),
+      _loadSavedProfileLocation(),
+    ]);
+  }
+
+  Future<void> _fetchLayanan() async {
+    if (mounted) {
+      setState(() {
+        _isLoadingLayanan = true;
+        _layananError = null;
+      });
+    }
+
+    try {
+      final items = await ApiService.getLayanan();
+      if (!mounted) return;
+      setState(() {
+        _layananList = items;
+        _isLoadingLayanan = false;
+        _layananError = null;
+
+        if (_state.selectedLayanan == null && items.isNotEmpty) {
+          LayananModel? matched;
+          if (widget.initialLayananId != null) {
+            for (final item in items) {
+              if (item.id == widget.initialLayananId) {
+                matched = item;
+                break;
+              }
+            }
+          }
+          if (matched == null &&
+              widget.initialCategoryTitle != null &&
+              widget.initialCategoryTitle!.trim().isNotEmpty) {
+            final q = widget.initialCategoryTitle!.trim().toLowerCase();
+            for (final item in items) {
+              if (item.nama.toLowerCase() == q ||
+                  item.nama.toLowerCase().contains(q) ||
+                  q.contains(item.nama.toLowerCase())) {
+                matched = item;
+                break;
+              }
+            }
+          }
+          _state.selectedLayanan = matched ?? items.first;
+        }
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _isLoadingLayanan = false;
+        _layananError = e.toString().replaceFirst('Exception: ', '');
+      });
+    }
+  }
+
+  Future<void> _fetchUnitAc() async {
+    if (_pelangganId.isEmpty) {
+      if (mounted) {
+        setState(() {
+          _unitAcList = [];
+          _isLoadingUnits = false;
+        });
+      }
+      return;
+    }
+
+    if (mounted) {
+      setState(() {
+        _isLoadingUnits = true;
+        _unitsError = null;
+      });
+    }
+
+    try {
+      final units = await ApiService.getUnitAc(_pelangganId);
+      if (!mounted) return;
+      setState(() {
+        _unitAcList = units;
+        _isLoadingUnits = false;
+        _unitsError = null;
+
+        if (_state.selectedUnitAc == null && units.isNotEmpty) {
+          if (widget.initialUnitAcId != null) {
+            for (final u in units) {
+              if (u.id == widget.initialUnitAcId) {
+                _state.selectedUnitAc = u;
+                break;
+              }
+            }
+          }
+          _state.selectedUnitAc ??= units.first;
+        }
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _isLoadingUnits = false;
+        _unitsError = e.toString().replaceFirst('Exception: ', '');
+      });
+    }
+  }
+
+  Future<void> _loadSavedProfileLocation() async {
+    // 1. Baca dari SharedPreferences terlebih dahulu
+    try {
+      final savedLoc = await ApiService.getSavedLocationData();
+      final savedAlamat = (savedLoc['saved_alamat'] as String? ?? '').trim();
+      final savedLat = savedLoc['saved_lat'] as double?;
+      final savedLng = savedLoc['saved_lng'] as double?;
+
+      if (mounted &&
+          (savedAlamat.isNotEmpty || savedLat != null || savedLng != null)) {
+        setState(() {
+          if (savedAlamat.isNotEmpty) _state.addressDetail = savedAlamat;
+          if (savedLat != null) _state.lokasiLat = savedLat;
+          if (savedLng != null) _state.lokasiLng = savedLng;
+        });
+      }
+    } catch (_) {
+      // Abaikan jika cache lokal belum ada
+    }
+
+    // 2. Sinkronkan dengan GET /pelanggan/{id}/profil dari backend
+    if (_pelangganId.isNotEmpty) {
+      final res = await ApiService.getPelangganProfil(_pelangganId);
+      if (mounted && res['success'] == true && res['data'] is Map) {
+        final data = res['data'] as Map<String, dynamic>;
+        final alamat = (data['alamat_detail'] ?? '').toString().trim();
+        final lat = data['lokasi_lat'] as double?;
+        final lng = data['lokasi_lng'] as double?;
+
+        setState(() {
+          if (alamat.isNotEmpty) _state.addressDetail = alamat;
+          if (lat != null) _state.lokasiLat = lat;
+          if (lng != null) _state.lokasiLng = lng;
+        });
+      }
+    }
+
+    // 3. Jika alamat masih kosong, reverse geocode koordinat aktif (default Batam)
+    if (_state.addressDetail.trim().isEmpty) {
+      final resolved = await LocationService.getAddressFromCoordinates(
+        _state.lokasiLat,
+        _state.lokasiLng,
+      );
+      if (mounted && _state.addressDetail.trim().isEmpty) {
+        setState(() => _state.addressDetail = resolved);
+      }
+    }
+  }
+
+  void _showSnack(String message, {Color backgroundColor = AppColors.error}) {
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.clearSnackBars();
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: backgroundColor,
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
+
+  void _openAddUnitDialog() {
+    const jenisOptions = [
+      'Split Wall',
+      'Cassette',
+      'Floor Standing',
+      'Inverter Smart',
+    ];
+    const pkOptions = ['0.5 PK', '0.75 PK', '1 PK', '1.5 PK', '2 PK'];
+
+    String selectedJenis = jenisOptions.first;
+    String selectedPk = '1 PK';
+    final brandCtrl = TextEditingController();
+    final noteCtrl = TextEditingController();
+    bool isSaving = false;
+
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => AlertDialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+          ),
+          title: const Text(
+            'Tambah Unit AC Baru',
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w800,
+              color: Color(0xFF0F172A),
+            ),
+          ),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                DropdownButtonFormField<String>(
+                  initialValue: selectedJenis,
+                  decoration: const InputDecoration(
+                    labelText: 'Jenis AC *',
+                    prefixIcon: Icon(Icons.ac_unit_rounded),
+                  ),
+                  items: jenisOptions
+                      .map((j) => DropdownMenuItem(value: j, child: Text(j)))
+                      .toList(),
+                  onChanged: isSaving
+                      ? null
+                      : (val) {
+                          if (val != null) {
+                            setDialogState(() => selectedJenis = val);
+                          }
+                        },
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: brandCtrl,
+                  enabled: !isSaving,
+                  decoration: const InputDecoration(
+                    labelText: 'Merek AC *',
+                    hintText: 'Contoh: Daikin, Panasonic, Sharp',
+                    prefixIcon: Icon(Icons.branding_watermark_outlined),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                DropdownButtonFormField<String>(
+                  initialValue: selectedPk,
+                  decoration: const InputDecoration(
+                    labelText: 'Kapasitas PK *',
+                    prefixIcon: Icon(Icons.speed_rounded),
+                  ),
+                  items: pkOptions
+                      .map((p) => DropdownMenuItem(value: p, child: Text(p)))
+                      .toList(),
+                  onChanged: isSaving
+                      ? null
+                      : (val) {
+                          if (val != null) {
+                            setDialogState(() => selectedPk = val);
+                          }
+                        },
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: noteCtrl,
+                  enabled: !isSaving,
+                  maxLines: 2,
+                  decoration: const InputDecoration(
+                    labelText: 'Catatan (Opsional)',
+                    hintText: 'Contoh: Kamar Utama Lantai 2',
+                    prefixIcon: Icon(Icons.notes_rounded),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: isSaving ? null : () => Navigator.pop(ctx),
+              child: const Text('Batal'),
+            ),
+            ElevatedButton(
+              onPressed: isSaving
+                  ? null
+                  : () async {
+                      final merek = brandCtrl.text.trim();
+                      if (merek.isEmpty) {
+                        _showSnack('Silakan masukkan merek AC.');
+                        return;
+                      }
+                      if (_pelangganId.isEmpty) {
+                        if (ctx.mounted) Navigator.pop(ctx);
+                        _showSnack(
+                          'Sesi pelanggan tidak ditemukan. Silakan masuk kembali.',
+                        );
+                        return;
+                      }
+
+                      setDialogState(() => isSaving = true);
+                      final res = await ApiService.createUnitAc(
+                        pelangganId: _pelangganId,
+                        jenisAc: selectedJenis,
+                        merek: merek,
+                        kapasitasPk: selectedPk,
+                        catatan: noteCtrl.text.trim(),
+                      );
+                      if (!ctx.mounted) return;
+                      setDialogState(() => isSaving = false);
+
+                      if (res['success'] == true) {
+                        final unit = res['data'] as UnitAcModel?;
+                        if (mounted && unit != null) {
+                          setState(() {
+                            _unitAcList = [unit, ..._unitAcList];
+                            _state.selectedUnitAc = unit;
+                          });
+                        }
+                        Navigator.pop(ctx);
+                        if (mounted) {
+                          _showSnack(
+                            'Unit AC berhasil ditambahkan!',
+                            backgroundColor: AppColors.success,
+                          );
+                        }
+                      } else {
+                        _showSnack(
+                          (res['message'] ?? 'Gagal menambahkan unit AC.')
+                              .toString(),
+                        );
+                      }
+                    },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF005D9E),
+                foregroundColor: Colors.white,
+              ),
+              child: isSaving
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                      ),
+                    )
+                  : const Text('Simpan'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _submitOrder() async {
+    if (_isSubmitting) return;
+
+    final layanan = _state.selectedLayanan;
+    if (layanan == null) {
+      _showSnack('Silakan pilih layanan servis AC terlebih dahulu.');
+      setState(() => _currentStep = 1);
+      return;
+    }
+
+    final alamat = _state.addressDetail.trim();
+    if (alamat.isEmpty) {
+      _showSnack('Silakan tentukan alamat lokasi servis terlebih dahulu.');
+      return;
+    }
+
+    final pelangganIdInt = int.tryParse(_pelangganId);
+    if (pelangganIdInt == null || pelangganIdInt <= 0) {
+      _showSnack('Sesi pengguna tidak valid. Silakan masuk kembali.');
+      return;
+    }
+
+    setState(() => _isSubmitting = true);
+
+    final result = await ApiService.createOrder(
+      pelangganId: pelangganIdInt,
+      layananId: layanan.id,
+      unitAcId: _state.selectedUnitAc?.id,
+      lokasiLat: _state.lokasiLat,
+      lokasiLng: _state.lokasiLng,
+      alamatDetail: alamat,
+      jadwal: _state.jadwalForApi,
+      metodePembayaran: _state.paymentMethodCode,
+    );
+
+    if (!mounted) return;
+    setState(() => _isSubmitting = false);
+
+    if (result['success'] == true) {
+      final messenger = ScaffoldMessenger.of(context);
+      messenger.clearSnackBars();
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text('Pesanan berhasil dibuat, menunggu teknisi'),
+          backgroundColor: AppColors.success,
+          behavior: SnackBarBehavior.floating,
+          duration: Duration(seconds: 3),
         ),
       );
 
-      // Navigate to Technician Matching Screen with Gojek-style slide-up transition
-      Navigator.push(
-        context,
-        PageRouteBuilder(
-          transitionDuration: const Duration(milliseconds: 350),
-          pageBuilder: (context, animation, secondaryAnimation) =>
-              TechnicianMatchingScreen(orderState: _state),
-          transitionsBuilder:
-              (context, animation, secondaryAnimation, child) {
-            return SlideTransition(
-              position: Tween<Offset>(
-                begin: const Offset(0.0, 0.15),
-                end: Offset.zero,
-              ).animate(CurvedAnimation(
-                parent: animation,
-                curve: Curves.fastOutSlowIn,
-              )),
-              child: FadeTransition(opacity: animation, child: child),
-            );
-          },
+      Navigator.of(context).pushAndRemoveUntil(
+        MaterialPageRoute(
+          builder: (_) => const MainNavigationShell(initialIndex: 1),
         ),
+        (route) => false,
+      );
+    } else {
+      final msg = (result['message'] ?? '').toString().trim();
+      _showSnack(
+        msg.isNotEmpty ? msg : 'Gagal membuat pesanan. Silakan coba lagi.',
       );
     }
   }
 
+  void _handleNextStep() {
+    if (_isSubmitting) return;
+
+    if (_currentStep == 1) {
+      if (_state.selectedLayanan == null) {
+        _showSnack('Silakan pilih salah satu layanan AC terlebih dahulu.');
+        return;
+      }
+      setState(() => _currentStep = 2);
+    } else if (_currentStep == 2) {
+      setState(() => _currentStep = 3);
+    } else if (_currentStep == 3) {
+      _submitOrder();
+    }
+  }
+
   void _handleBack() {
+    if (_isSubmitting) return;
     if (_currentStep > 1) {
       setState(() => _currentStep--);
     } else {
@@ -95,21 +485,21 @@ class _OrderBookingWizardScreenState extends State<OrderBookingWizardScreen> {
   String get _buttonText {
     switch (_currentStep) {
       case 1:
-        return 'Lanjut ke Keluhan';
+        return 'Lanjut ke Jadwal';
       case 2:
         return 'Lanjut ke Rincian';
       case 3:
       default:
-        return 'Lakukan Pencarian Teknisi';
+        return 'Konfirmasi Pesanan';
     }
   }
 
   @override
   Widget build(BuildContext context) {
     return PopScope(
-      canPop: _currentStep == 1,
+      canPop: _currentStep == 1 && !_isSubmitting,
       onPopInvokedWithResult: (didPop, result) {
-        if (!didPop && _currentStep > 1) {
+        if (!didPop && _currentStep > 1 && !_isSubmitting) {
           setState(() => _currentStep--);
         }
       },
@@ -119,23 +509,23 @@ class _OrderBookingWizardScreenState extends State<OrderBookingWizardScreen> {
           bottom: false,
           child: Column(
             children: [
-              // 1. Fixed Header Top Bar (Tanpa tombol alamat, persis Foto 1/3/4)
+              // 1. Fixed Header Top Bar
               Container(
                 padding:
                     const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                 color: Colors.white,
                 child: Row(
                   children: [
-                    // Back button
                     IconButton(
-                      icon: const Icon(Icons.arrow_back_ios_new_rounded,
-                          size: 18, color: Color(0xFF1E293B)),
+                      icon: const Icon(
+                        Icons.arrow_back_ios_new_rounded,
+                        size: 18,
+                        color: Color(0xFF1E293B),
+                      ),
                       onPressed: _handleBack,
                       tooltip: 'Kembali',
                     ),
                     const SizedBox(width: 4),
-
-                    // Logo + Brand
                     Container(
                       width: 32,
                       height: 32,
@@ -144,91 +534,22 @@ class _OrderBookingWizardScreenState extends State<OrderBookingWizardScreen> {
                         'icon/logo-removebg-preview.png',
                         fit: BoxFit.contain,
                         errorBuilder: (context, error, stackTrace) =>
-                            const Icon(Icons.ac_unit,
-                                size: 24, color: AppColors.primaryBlue),
+                            const Icon(
+                          Icons.ac_unit,
+                          size: 24,
+                          color: AppColors.primaryBlue,
+                        ),
                       ),
                     ),
                     const SizedBox(width: 6),
                     const Text(
-                      'ACPAIR',
+                      'Pesan Servis AC',
                       style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w900,
                         color: Color(0xFF006699),
-                        letterSpacing: 0.5,
+                        letterSpacing: 0.2,
                       ),
-                    ),
-
-                    const Spacer(),
-
-                    // Notification Bell with Red Badge
-                    Container(
-                      width: 38,
-                      height: 38,
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        shape: BoxShape.circle,
-                        border: Border.all(color: const Color(0xFFE2E8F0)),
-                      ),
-                      child: Stack(
-                        alignment: Alignment.center,
-                        children: [
-                          const Icon(Icons.notifications_none_rounded,
-                              size: 20, color: Color(0xFF334155)),
-                          Positioned(
-                            top: 8,
-                            right: 8,
-                            child: Container(
-                              width: 7,
-                              height: 7,
-                              decoration: const BoxDecoration(
-                                color: Color(0xFFEF4444),
-                                shape: BoxShape.circle,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-
-                    const SizedBox(width: 8),
-
-                    // User Profile Avatar with Online Dot
-                    Stack(
-                      children: [
-                        Container(
-                          width: 38,
-                          height: 38,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                                color: const Color(0xFFBEDBFE), width: 1.5),
-                          ),
-                          child: ClipOval(
-                            child: Image.asset(
-                              'icon/customer_avatar.jpg',
-                              fit: BoxFit.cover,
-                              errorBuilder: (context, error, stackTrace) =>
-                                  const Icon(Icons.person,
-                                      color: Color(0xFF64748B)),
-                            ),
-                          ),
-                        ),
-                        Positioned(
-                          bottom: 0,
-                          right: 0,
-                          child: Container(
-                            width: 10,
-                            height: 10,
-                            decoration: BoxDecoration(
-                              color: const Color(0xFF10B981),
-                              shape: BoxShape.circle,
-                              border:
-                                  Border.all(color: Colors.white, width: 2),
-                            ),
-                          ),
-                        ),
-                      ],
                     ),
                   ],
                 ),
@@ -237,12 +558,19 @@ class _OrderBookingWizardScreenState extends State<OrderBookingWizardScreen> {
               // 2. 3-Step Progress Indicator
               OrderStepIndicator(
                 currentStep: _currentStep,
-                onStepTap: (step) => setState(() => _currentStep = step),
+                onStepTap: (step) {
+                  if (_isSubmitting) return;
+                  if (step > 1 && _state.selectedLayanan == null) {
+                    _showSnack('Pilih layanan terlebih dahulu.');
+                    return;
+                  }
+                  setState(() => _currentStep = step);
+                },
               ),
 
               const Divider(height: 1, color: Color(0xFFE2E8F0)),
 
-              // 3. Step Body View with smooth slide & fade transitions
+              // 3. Step Body View
               Expanded(
                 child: AnimatedSwitcher(
                   duration: const Duration(milliseconds: 250),
@@ -251,14 +579,13 @@ class _OrderBookingWizardScreenState extends State<OrderBookingWizardScreen> {
                       position: Tween<Offset>(
                         begin: const Offset(0.04, 0),
                         end: Offset.zero,
-                      ).animate(CurvedAnimation(
-                        parent: animation,
-                        curve: Curves.easeOutCubic,
-                      )),
-                      child: FadeTransition(
-                        opacity: animation,
-                        child: child,
+                      ).animate(
+                        CurvedAnimation(
+                          parent: animation,
+                          curve: Curves.easeOutCubic,
+                        ),
                       ),
+                      child: FadeTransition(opacity: animation, child: child),
                     );
                   },
                   child: _buildCurrentStepView(),
@@ -269,6 +596,8 @@ class _OrderBookingWizardScreenState extends State<OrderBookingWizardScreen> {
               OrderBottomActionBar(
                 formattedPrice: _state.formattedTotal,
                 buttonText: _buttonText,
+                isEnabled: !_isLoadingLayanan && _state.selectedLayanan != null,
+                isLoading: _isSubmitting,
                 onButtonPressed: _handleNextStep,
               ),
             ],
@@ -284,6 +613,15 @@ class _OrderBookingWizardScreenState extends State<OrderBookingWizardScreen> {
         return OrderStep1UnitView(
           key: const ValueKey(1),
           state: _state,
+          layananList: _layananList,
+          isLoadingLayanan: _isLoadingLayanan,
+          layananError: _layananError,
+          onRetryLayanan: _fetchLayanan,
+          unitAcList: _unitAcList,
+          isLoadingUnits: _isLoadingUnits,
+          unitsError: _unitsError,
+          onRetryUnits: _fetchUnitAc,
+          onAddUnitTap: _openAddUnitDialog,
           onStateChanged: () => setState(() {}),
         );
       case 2:

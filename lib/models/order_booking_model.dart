@@ -1,4 +1,8 @@
 import 'package:flutter/material.dart';
+import '../services/location_service.dart';
+import 'customer_order_model.dart';
+import 'layanan_model.dart';
+import 'unit_ac_model.dart';
 
 class AcTypeOption {
   final String id;
@@ -20,91 +24,42 @@ enum ScheduleType {
 }
 
 enum PaymentMethod {
-  cash,
   qris,
+  tunai,
 }
 
 class OrderBookingState {
-  String selectedTypeId;
-  String selectedPk;
-  String selectedBrand;
+  LayananModel? selectedLayanan;
+  UnitAcModel? selectedUnitAc;
+
   int unitCount;
   Set<String> selectedComplaints;
-  bool hasLeakPhoto;
-  String? leakPhotoPath;
   String outdoorPlacement;
   ScheduleType scheduleType;
-  String reservationDate;
-  String reservationTime;
+  DateTime scheduledDateTime;
   String specialNotes;
-  String addressTitle;
+
   String addressDetail;
-  String addressNote;
+  double lokasiLat;
+  double lokasiLng;
   PaymentMethod paymentMethod;
 
   OrderBookingState({
-    this.selectedTypeId = 'split_wall',
-    this.selectedPk = '1 PK',
-    this.selectedBrand = 'Panasonic',
-    this.unitCount = 2,
+    this.selectedLayanan,
+    this.selectedUnitAc,
+    this.unitCount = 1,
     Set<String>? selectedComplaints,
-    this.hasLeakPhoto = true,
-    this.leakPhotoPath = 'icon/ac_leak_sample.jpg',
     this.outdoorPlacement = 'Lantai 1 / Akses Mudah Terjangkau',
     this.scheduleType = ScheduleType.quickEmergency,
-    this.reservationDate = 'Hari Ini, 24 Okt',
-    this.reservationTime = '14:00 - 16:00',
+    DateTime? scheduledDateTime,
     this.specialNotes = '',
-    this.addressTitle = 'Rumah / Apartemen • Unit 502',
-    this.addressDetail = 'Jl. Sudirman No. 42, Tower B Lt. 5, Jaksel',
-    this.addressNote = 'Patokan: Dekat Lobby Utama, Bell Kamar No. 502',
-    this.paymentMethod = PaymentMethod.cash,
-  }) : selectedComplaints = selectedComplaints ??
-            {'Kurang Dingin / Hangat', 'Bocor Air / Menetes'};
-
-  static const List<AcTypeOption> availableTypes = [
-    AcTypeOption(
-      id: 'split_wall',
-      title: 'Split Wall',
-      subtitle: 'Umum di hunian',
-      icon: Icons.ac_unit_rounded,
-    ),
-    AcTypeOption(
-      id: 'cassette',
-      title: 'Cassette',
-      subtitle: 'Plafon kantor',
-      icon: Icons.grid_view_rounded,
-    ),
-    AcTypeOption(
-      id: 'floor_standing',
-      title: 'Floor Standing',
-      subtitle: 'Aula & gedung',
-      icon: Icons.crop_portrait_rounded,
-    ),
-    AcTypeOption(
-      id: 'inverter_smart',
-      title: 'Inverter Smart',
-      subtitle: 'Hemat energi',
-      icon: Icons.bolt_rounded,
-    ),
-  ];
-
-  static const List<String> availablePk = [
-    '½ PK',
-    '¾ PK',
-    '1 PK',
-    '1.5 PK',
-    '2 PK',
-  ];
-
-  static const List<String> availableBrands = [
-    'Daikin',
-    'Panasonic',
-    'Sharp',
-    'LG',
-    'Gree',
-    'Lainnya',
-  ];
+    this.addressDetail = '',
+    this.lokasiLat = LocationService.defaultBatamLat,
+    this.lokasiLng = LocationService.defaultBatamLng,
+    this.paymentMethod = PaymentMethod.qris,
+  })  : selectedComplaints = selectedComplaints ?? <String>{},
+        scheduledDateTime =
+            scheduledDateTime ?? DateTime.now().add(const Duration(minutes: 30));
 
   static const List<String> availableComplaints = [
     'Kurang Dingin / Hangat',
@@ -119,28 +74,71 @@ class OrderBookingState {
     'Outdoor di Balkon / Breket Luar (Memerlukan safety harness teknisi)',
   ];
 
-  // Price calculations matching Figma Rp 135.000 for 2 units
-  int get serviceBasePrice => unitCount * 75000;
-  int get freonCheckPrice => 0; // GRATIS
-  int get transportFee => 10000;
-  int get bundleDiscount => unitCount >= 2 ? 25000 : 0;
-  int get finalTotal => (serviceBasePrice + transportFee) - bundleDiscount;
+  String get typeTitle => selectedUnitAc?.jenisAc ?? 'AC Umum';
+  String get selectedBrand => selectedUnitAc?.merek ?? 'Belum ditentukan';
+  String get selectedPk => selectedUnitAc?.kapasitasPk ?? '-';
 
-  String get formattedTotal {
-    final s = finalTotal.toString();
-    if (s.length > 3) {
-      final prefix = s.substring(0, s.length - 3);
-      final suffix = s.substring(s.length - 3);
-      return 'Rp $prefix.$suffix';
+  String get paymentMethodCode =>
+      paymentMethod == PaymentMethod.tunai ? 'tunai' : 'qris';
+
+  String get paymentMethodLabel =>
+      paymentMethod == PaymentMethod.tunai ? 'Tunai (Cash)' : 'QRIS';
+
+  double get serviceBasePrice => selectedLayanan?.harga ?? 0.0;
+  double get additionalFee => 0.0;
+  double get finalTotal => serviceBasePrice + additionalFee;
+
+  String get formattedBasePrice =>
+      CustomerOrderModel.formatRupiah(serviceBasePrice);
+  String get formattedTotal => CustomerOrderModel.formatRupiah(finalTotal);
+
+  DateTime get effectiveScheduleDateTime {
+    if (scheduleType == ScheduleType.quickEmergency) {
+      return DateTime.now().add(const Duration(minutes: 30));
     }
-    return 'Rp $s';
+    return scheduledDateTime;
   }
 
-  String get typeTitle {
-    final type = availableTypes.firstWhere(
-      (t) => t.id == selectedTypeId,
-      orElse: () => availableTypes.first,
-    );
-    return type.title;
+  /// Format YYYY-MM-DD HH:mm:ss untuk kolom MySQL `orders.jadwal`
+  String get jadwalForApi {
+    final dt = effectiveScheduleDateTime;
+    final y = dt.year.toString().padLeft(4, '0');
+    final m = dt.month.toString().padLeft(2, '0');
+    final d = dt.day.toString().padLeft(2, '0');
+    final h = dt.hour.toString().padLeft(2, '0');
+    final min = dt.minute.toString().padLeft(2, '0');
+    final s = dt.second.toString().padLeft(2, '0');
+    return '$y-$m-$d $h:$min:$s';
+  }
+
+  String get formattedReservationDate {
+    const months = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'Mei',
+      'Jun',
+      'Jul',
+      'Agu',
+      'Sep',
+      'Okt',
+      'Nov',
+      'Des',
+    ];
+    final dt = scheduledDateTime;
+    return '${dt.day.toString().padLeft(2, '0')} ${months[dt.month - 1]} ${dt.year}';
+  }
+
+  String get formattedReservationTime {
+    final dt = scheduledDateTime;
+    return '${dt.hour.toString().padLeft(2, '0')}:${dt.minute.toString().padLeft(2, '0')} WIB';
+  }
+
+  String get formattedEffectiveSchedule {
+    if (scheduleType == ScheduleType.quickEmergency) {
+      return 'Panggilan Cepat (~30 Menit Menuju Lokasi)';
+    }
+    return '$formattedReservationDate • $formattedReservationTime';
   }
 }
