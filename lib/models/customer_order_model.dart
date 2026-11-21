@@ -18,6 +18,11 @@ class CustomerOrderModel {
   final double biayaTambahanTotal;
   final double biayaFinal;
   final String? createdAt;
+  final String? statusPembayaran;
+  final String? transactionId;
+  final bool isRated;
+  final int? ratingSkor;
+  final String? ratingUlasan;
 
   const CustomerOrderModel({
     required this.id,
@@ -37,6 +42,11 @@ class CustomerOrderModel {
     required this.biayaTambahanTotal,
     required this.biayaFinal,
     this.createdAt,
+    this.statusPembayaran,
+    this.transactionId,
+    this.isRated = false,
+    this.ratingSkor,
+    this.ratingUlasan,
   });
 
   factory CustomerOrderModel.fromJson(Map<String, dynamic> json) {
@@ -63,6 +73,13 @@ class CustomerOrderModel {
 
     final rawNamaTeknisi = json['nama_teknisi']?.toString().trim();
     final rawMetode = json['metode_pembayaran']?.toString().trim();
+    final rawStatusBayar =
+        (json['status_pembayaran'] ?? json['payment_status'])?.toString().trim();
+    final rawTrxId = json['transaction_id']?.toString().trim();
+    final rawSkor = parseNullableInt(json['rating_skor'] ?? json['skor']);
+    final rawRated = json['sudah_rating'] == true ||
+        json['is_rated'] == true ||
+        rawSkor != null;
 
     return CustomerOrderModel(
       id: parseInt(json['id']),
@@ -87,6 +104,65 @@ class CustomerOrderModel {
       biayaTambahanTotal: parseDouble(json['biaya_tambahan_total']),
       biayaFinal: parseDouble(json['biaya_final']),
       createdAt: json['created_at']?.toString(),
+      statusPembayaran:
+          (rawStatusBayar != null && rawStatusBayar.isNotEmpty)
+              ? rawStatusBayar
+              : null,
+      transactionId:
+          (rawTrxId != null && rawTrxId.isNotEmpty) ? rawTrxId : null,
+      isRated: rawRated,
+      ratingSkor: rawSkor,
+      ratingUlasan: json['ulasan']?.toString(),
+    );
+  }
+
+  CustomerOrderModel copyWith({
+    int? id,
+    int? pelangganId,
+    int? teknisiId,
+    int? unitAcId,
+    int? layananId,
+    String? namaLayanan,
+    String? namaTeknisi,
+    double? lokasiLat,
+    double? lokasiLng,
+    String? alamatDetail,
+    String? jadwal,
+    String? status,
+    String? metodePembayaran,
+    double? biayaUtama,
+    double? biayaTambahanTotal,
+    double? biayaFinal,
+    String? createdAt,
+    String? statusPembayaran,
+    String? transactionId,
+    bool? isRated,
+    int? ratingSkor,
+    String? ratingUlasan,
+  }) {
+    return CustomerOrderModel(
+      id: id ?? this.id,
+      pelangganId: pelangganId ?? this.pelangganId,
+      teknisiId: teknisiId ?? this.teknisiId,
+      unitAcId: unitAcId ?? this.unitAcId,
+      layananId: layananId ?? this.layananId,
+      namaLayanan: namaLayanan ?? this.namaLayanan,
+      namaTeknisi: namaTeknisi ?? this.namaTeknisi,
+      lokasiLat: lokasiLat ?? this.lokasiLat,
+      lokasiLng: lokasiLng ?? this.lokasiLng,
+      alamatDetail: alamatDetail ?? this.alamatDetail,
+      jadwal: jadwal ?? this.jadwal,
+      status: status ?? this.status,
+      metodePembayaran: metodePembayaran ?? this.metodePembayaran,
+      biayaUtama: biayaUtama ?? this.biayaUtama,
+      biayaTambahanTotal: biayaTambahanTotal ?? this.biayaTambahanTotal,
+      biayaFinal: biayaFinal ?? this.biayaFinal,
+      createdAt: createdAt ?? this.createdAt,
+      statusPembayaran: statusPembayaran ?? this.statusPembayaran,
+      transactionId: transactionId ?? this.transactionId,
+      isRated: isRated ?? this.isRated,
+      ratingSkor: ratingSkor ?? this.ratingSkor,
+      ratingUlasan: ratingUlasan ?? this.ratingUlasan,
     );
   }
 
@@ -96,6 +172,11 @@ class CustomerOrderModel {
   bool get isCancelled => status == 'dibatalkan';
   bool get isHistory => isCompleted || isCancelled;
   bool get isActive => !isHistory;
+
+  bool get isPaid {
+    final s = (statusPembayaran ?? '').toLowerCase();
+    return s == 'settlement' || s == 'lunas' || s == 'sudah_dibayar';
+  }
 
   String get statusDisplayLabel {
     switch (status) {

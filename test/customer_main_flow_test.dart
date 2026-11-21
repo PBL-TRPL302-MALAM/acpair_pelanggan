@@ -402,4 +402,286 @@ void main() {
       },
     );
   });
+
+  group(
+    '5. Persetujuan Biaya Tambahan, Pembayaran QRIS (settlement), dan Rating & Ulasan',
+    () {
+      testWidgets(
+        'Temuan menunggu -> Setujui/Tolak (PATCH /temuan/{id}/respon) memperbarui biaya_tambahan_total & biaya_final',
+        (WidgetTester tester) async {
+          tester.view.physicalSize = const Size(440, 1000);
+          tester.view.devicePixelRatio = 1.0;
+          addTearDown(() {
+            tester.view.resetPhysicalSize();
+            tester.view.resetDevicePixelRatio();
+          });
+
+          SharedPreferences.setMockInitialValues({
+            'token': 'tok-temuan',
+            'user_id': '20',
+          });
+
+          Map<String, dynamic>? patchedTemuanBody;
+
+          ApiService.client = MockClient((request) async {
+            if (request.method == 'GET' &&
+                request.url.path.endsWith('/pelanggan/20/orders')) {
+              return http.Response(
+                jsonEncode({
+                  'success': true,
+                  'data': [
+                    {
+                      'id': 91,
+                      'pelanggan_id': 20,
+                      'teknisi_id': 4,
+                      'unit_ac_id': 11,
+                      'layanan_id': 1,
+                      'nama_layanan': 'Cuci AC Standar',
+                      'nama_teknisi': 'Pak Hendra',
+                      'lokasi_lat': 1.1189,
+                      'lokasi_lng': 104.0041,
+                      'alamat_detail': 'Jl. Engku Putri No. 5, Batam',
+                      'jadwal': '2026-11-21 10:00:00',
+                      'status': 'dikerjakan',
+                      'metode_pembayaran': 'qris',
+                      'biaya_utama': 75000,
+                      'biaya_tambahan_total': 0,
+                      'biaya_final': 75000,
+                    },
+                  ],
+                }),
+                200,
+              );
+            }
+            if (request.method == 'GET' &&
+                request.url.path.endsWith('/orders/91/temuan')) {
+              return http.Response(
+                jsonEncode({
+                  'success': true,
+                  'data': [
+                    {
+                      'id': 501,
+                      'order_id': 91,
+                      'teknisi_id': 4,
+                      'deskripsi': 'Ganti Kapasitor Outdoor 35uF Lemah',
+                      'estimasi_biaya': 125000,
+                      'status_approval': 'menunggu',
+                      'status_pembayaran': 'belum_dibayar',
+                    },
+                  ],
+                }),
+                200,
+              );
+            }
+            if (request.method == 'PATCH' &&
+                request.url.path.endsWith('/temuan/501/respon')) {
+              patchedTemuanBody =
+                  jsonDecode(request.body) as Map<String, dynamic>;
+              return http.Response(
+                jsonEncode({
+                  'success': true,
+                  'message': 'Respon temuan tambahan berhasil disimpan',
+                  'data': {
+                    'id': 501,
+                    'order_id': 91,
+                    'teknisi_id': 4,
+                    'deskripsi': 'Ganti Kapasitor Outdoor 35uF Lemah',
+                    'estimasi_biaya': 125000,
+                    'status_approval': 'disetujui',
+                    'status_pembayaran': 'belum_dibayar',
+                    'biaya_utama': 75000,
+                    'biaya_tambahan_total': 125000,
+                    'biaya_final': 200000,
+                  },
+                  'order_summary': {
+                    'order_id': 91,
+                    'biaya_utama': 75000,
+                    'biaya_tambahan_total': 125000,
+                    'biaya_final': 200000,
+                  },
+                }),
+                200,
+              );
+            }
+            return http.Response('{}', 404);
+          });
+
+          await tester.pumpWidget(
+            const MaterialApp(home: CustomerActivityScreen()),
+          );
+          await tester.pumpAndSettle();
+
+          // Kartu peringatan temuan tampil dengan deskripsi, estimasi_biaya, tombol Setujui & Tolak
+          expect(find.text('Temuan Kerusakan Tambahan'), findsOneWidget);
+          expect(
+            find.text('Ganti Kapasitor Outdoor 35uF Lemah'),
+            findsOneWidget,
+          );
+          expect(find.text('Rp 125.000'), findsOneWidget);
+          expect(find.text('Setujui'), findsOneWidget);
+          expect(find.text('Tolak'), findsOneWidget);
+
+          // Klik Setujui
+          await tester.tap(find.text('Setujui'));
+          await tester.pumpAndSettle();
+
+          expect(patchedTemuanBody?['status_approval'], 'disetujui');
+          // Biaya tambahan & biaya final otomatis diperbarui ke Rp 125.000 & Rp 200.000
+          expect(find.text('Rp 200.000'), findsOneWidget);
+          expect(find.text('Biaya Tambahan Disetujui'), findsOneWidget);
+        },
+      );
+
+      testWidgets(
+        'Order selesai -> Bayar Sekarang (QRIS) -> Lunas (settlement) -> Beri Rating & Ulasan -> sembunyikan form rating',
+        (WidgetTester tester) async {
+          tester.view.physicalSize = const Size(440, 1100);
+          tester.view.devicePixelRatio = 1.0;
+          addTearDown(() {
+            tester.view.resetPhysicalSize();
+            tester.view.resetDevicePixelRatio();
+          });
+
+          SharedPreferences.setMockInitialValues({
+            'token': 'tok-bayar',
+            'user_id': '25',
+          });
+
+          Map<String, dynamic>? bayarPayload;
+          Map<String, dynamic>? ratingPayload;
+
+          ApiService.client = MockClient((request) async {
+            if (request.method == 'GET' &&
+                request.url.path.endsWith('/pelanggan/25/orders')) {
+              return http.Response(
+                jsonEncode({
+                  'success': true,
+                  'data': [
+                    {
+                      'id': 95,
+                      'pelanggan_id': 25,
+                      'teknisi_id': 7,
+                      'unit_ac_id': 12,
+                      'layanan_id': 1,
+                      'nama_layanan': 'Cuci AC Standar',
+                      'nama_teknisi': 'PakBambang',
+                      'lokasi_lat': 1.1189,
+                      'lokasi_lng': 104.0041,
+                      'alamat_detail': 'Batam Centre Blok C',
+                      'jadwal': '2026-11-21 13:00:00',
+                      'status': 'selesai',
+                      'metode_pembayaran': 'qris',
+                      'biaya_utama': 75000,
+                      'biaya_tambahan_total': 50000,
+                      'biaya_final': 125000,
+                    },
+                  ],
+                }),
+                200,
+              );
+            }
+            if (request.method == 'GET' &&
+                request.url.path.endsWith('/orders/95/temuan')) {
+              return http.Response(
+                jsonEncode({'success': true, 'data': []}),
+                200,
+              );
+            }
+            if (request.method == 'POST' &&
+                request.url.path.endsWith('/orders/95/bayar')) {
+              bayarPayload = jsonDecode(request.body) as Map<String, dynamic>;
+              return http.Response(
+                jsonEncode({
+                  'success': true,
+                  'message': 'Pembayaran berhasil dikonfirmasi',
+                  'data': {
+                    'id': 301,
+                    'order_id': 95,
+                    'jenis': 'utama',
+                    'jumlah': 125000,
+                    'metode': 'qris',
+                    'transaction_id': 'TRX-95001',
+                    'status': 'settlement',
+                  },
+                }),
+                200,
+              );
+            }
+            if (request.method == 'POST' &&
+                request.url.path.endsWith('/orders/95/rating')) {
+              ratingPayload = jsonDecode(request.body) as Map<String, dynamic>;
+              return http.Response(
+                jsonEncode({
+                  'success': true,
+                  'message': 'Rating dan ulasan berhasil disimpan',
+                  'data': {
+                    'id': 401,
+                    'order_id': 95,
+                    'pelanggan_id': 25,
+                    'teknisi_id': 7,
+                    'skor': ratingPayload!['skor'],
+                    'ulasan': ratingPayload!['ulasan'],
+                  },
+                }),
+                201,
+              );
+            }
+            return http.Response('{}', 404);
+          });
+
+          await tester.pumpWidget(
+            const MaterialApp(
+              home: CustomerActivityScreen(initialTabIndex: 1),
+            ),
+          );
+          await tester.pumpAndSettle();
+
+          // Tombol Bayar Sekarang (QRIS) tampil untuk order berstatus selesai
+          final bayarBtn = find.text('Bayar Sekarang (QRIS)');
+          expect(bayarBtn, findsOneWidget);
+
+          await tester.tap(bayarBtn);
+          await tester.pumpAndSettle();
+
+          expect(bayarPayload?['metode'], 'qris');
+          expect(
+            find.text('Status Tagihan: LUNAS (settlement)'),
+            findsOneWidget,
+          );
+
+          // Setelah lunas, form Beri Rating & Ulasan tampil
+          expect(find.text('Beri Rating & Ulasan'), findsOneWidget);
+
+          // Pilih bintang 4 dan ketik ulasan
+          await tester.tap(find.byKey(const ValueKey('rating_star_95_4')));
+          await tester.pump();
+          await tester.enterText(
+            find.byType(TextField),
+            'Teknisi ramah dan AC dingin kembali',
+          );
+          await tester.tap(find.text('Kirim Rating & Ulasan'));
+          await tester.pumpAndSettle();
+
+          expect(ratingPayload?['pelanggan_id'], 25);
+          expect(ratingPayload?['teknisi_id'], 7);
+          expect(ratingPayload?['skor'], 4);
+          expect(
+            ratingPayload?['ulasan'],
+            'Teknisi ramah dan AC dingin kembali',
+          );
+
+          // SnackBar terima kasih tampil & tombol rating disembunyikan
+          expect(
+            find.text('Terima kasih atas rating dan ulasan Anda!'),
+            findsOneWidget,
+          );
+          expect(find.text('Kirim Rating & Ulasan'), findsNothing);
+          expect(
+            find.text('Rating & Ulasan Terkirim (4/5 ★)'),
+            findsOneWidget,
+          );
+        },
+      );
+    },
+  );
 }

@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/customer_order_model.dart';
 import '../models/layanan_model.dart';
+import '../models/temuan_tambahan_model.dart';
 import '../models/unit_ac_model.dart';
 
 class ApiService {
@@ -821,6 +822,275 @@ class ApiService {
         }
       }
       throw Exception('Tidak dapat terhubung ke server untuk memuat pesanan.');
+    }
+  }
+
+  static double? _tryParseDouble(dynamic value) {
+    if (value == null) return null;
+    if (value is num) return value.toDouble();
+    return double.tryParse(value.toString().replaceAll(',', '').trim());
+  }
+
+  /// GET /orders/{id}/temuan
+  static Future<List<TemuanTambahanModel>> getOrderTemuan(int orderId) async {
+    if (orderId <= 0) return const [];
+
+    final uri = Uri.parse('$baseUrl/orders/$orderId/temuan');
+    final token = await getToken();
+
+    try {
+      final response = await client
+          .get(uri, headers: _defaultHeaders(token: token))
+          .timeout(_timeout);
+
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        final body = _tryDecodeMap(response.body);
+        throw Exception(
+          _extractErrorMessage(
+            body,
+            'Gagal memuat temuan tambahan (HTTP ${response.statusCode}).',
+          ),
+        );
+      }
+
+      final decoded = jsonDecode(response.body);
+      List<dynamic> rawList;
+      if (decoded is List) {
+        rawList = decoded;
+      } else if (decoded is Map<String, dynamic>) {
+        if (decoded['success'] == false) {
+          throw Exception(
+            _extractErrorMessage(decoded, 'Gagal memuat temuan tambahan.'),
+          );
+        }
+        final dynamic data = decoded['data'];
+        rawList = data is List ? data : const [];
+      } else {
+        rawList = const [];
+      }
+
+      return rawList
+          .whereType<Map<String, dynamic>>()
+          .map(TemuanTambahanModel.fromJson)
+          .toList();
+    } on TimeoutException {
+      throw Exception('Waktu koneksi habis saat memuat temuan tambahan.');
+    } catch (e) {
+      if (e is Exception) {
+        final text = e.toString().replaceFirst('Exception: ', '');
+        if (text.contains('Gagal memuat') || text.contains('Waktu koneksi')) {
+          rethrow;
+        }
+      }
+      throw Exception('Tidak dapat terhubung ke server untuk memuat temuan.');
+    }
+  }
+
+  /// PATCH /temuan/{temuanId}/respon
+  static Future<Map<String, dynamic>> respondTemuan({
+    required int temuanId,
+    required String statusApproval,
+  }) async {
+    final uri = Uri.parse('$baseUrl/temuan/$temuanId/respon');
+    final token = await getToken();
+
+    try {
+      final response = await client
+          .patch(
+            uri,
+            headers: _defaultHeaders(token: token),
+            body: jsonEncode({
+              'status_approval': statusApproval.trim(),
+            }),
+          )
+          .timeout(_timeout);
+
+      final body = _tryDecodeMap(response.body);
+      final isSuccess =
+          response.statusCode >= 200 &&
+          response.statusCode < 300 &&
+          (body == null || body['success'] != false);
+
+      if (isSuccess) {
+        final dynamic rawData = body?['data'];
+        final Map<String, dynamic>? dataMap =
+            rawData is Map<String, dynamic> ? rawData : null;
+        final dynamic rawSummary = body?['order_summary'];
+        final Map<String, dynamic>? summaryMap =
+            rawSummary is Map<String, dynamic> ? rawSummary : null;
+
+        final TemuanTambahanModel? updatedTemuan =
+            dataMap != null ? TemuanTambahanModel.fromJson(dataMap) : null;
+
+        final double? biayaUtama = _tryParseDouble(
+          summaryMap?['biaya_utama'] ?? dataMap?['biaya_utama'],
+        );
+        final double? biayaTambahanTotal = _tryParseDouble(
+          summaryMap?['biaya_tambahan_total'] ??
+              dataMap?['biaya_tambahan_total'],
+        );
+        final double? biayaFinal = _tryParseDouble(
+          summaryMap?['biaya_final'] ?? dataMap?['biaya_final'],
+        );
+
+        return {
+          'success': true,
+          'message': (body?['message'] ??
+                  'Respon temuan tambahan berhasil disimpan')
+              .toString(),
+          'data': updatedTemuan,
+          'biaya_utama': biayaUtama,
+          'biaya_tambahan_total': biayaTambahanTotal,
+          'biaya_final': biayaFinal,
+        };
+      }
+
+      return {
+        'success': false,
+        'message': _extractErrorMessage(
+          body,
+          'Gagal menyimpan respon temuan (HTTP ${response.statusCode}).',
+        ),
+      };
+    } on TimeoutException {
+      return {
+        'success': false,
+        'message': 'Koneksi ke server timeout saat merespon temuan.',
+      };
+    } catch (_) {
+      return {
+        'success': false,
+        'message': 'Tidak dapat terhubung ke server untuk merespon temuan.',
+      };
+    }
+  }
+
+  /// POST /orders/{id}/bayar
+  static Future<Map<String, dynamic>> payOrder({
+    required int orderId,
+    String metode = 'qris',
+  }) async {
+    final uri = Uri.parse('$baseUrl/orders/$orderId/bayar');
+    final token = await getToken();
+
+    try {
+      final response = await client
+          .post(
+            uri,
+            headers: _defaultHeaders(token: token),
+            body: jsonEncode({
+              'metode': metode.trim(),
+            }),
+          )
+          .timeout(_timeout);
+
+      final body = _tryDecodeMap(response.body);
+      final isSuccess =
+          response.statusCode >= 200 &&
+          response.statusCode < 300 &&
+          (body == null || body['success'] != false);
+
+      if (isSuccess) {
+        final dynamic rawData = body?['data'];
+        final Map<String, dynamic> dataMap =
+            rawData is Map<String, dynamic> ? rawData : {};
+
+        return {
+          'success': true,
+          'message':
+              (body?['message'] ?? 'Pembayaran berhasil dikonfirmasi').toString(),
+          'status': (dataMap['status'] ?? 'settlement').toString(),
+          'transaction_id': dataMap['transaction_id']?.toString(),
+          'metode': (dataMap['metode'] ?? metode).toString(),
+          'jumlah': _tryParseDouble(dataMap['jumlah']),
+          'data': dataMap,
+        };
+      }
+
+      return {
+        'success': false,
+        'message': _extractErrorMessage(
+          body,
+          'Gagal memproses pembayaran (HTTP ${response.statusCode}).',
+        ),
+      };
+    } on TimeoutException {
+      return {
+        'success': false,
+        'message': 'Koneksi ke server timeout saat memproses pembayaran.',
+      };
+    } catch (_) {
+      return {
+        'success': false,
+        'message': 'Tidak dapat terhubung ke server untuk pembayaran.',
+      };
+    }
+  }
+
+  /// POST /orders/{id}/rating
+  static Future<Map<String, dynamic>> submitOrderRating({
+    required int orderId,
+    required int pelangganId,
+    required int teknisiId,
+    required int skor,
+    String? ulasan,
+  }) async {
+    final uri = Uri.parse('$baseUrl/orders/$orderId/rating');
+    final token = await getToken();
+    final trimmedUlasan = ulasan?.trim();
+
+    try {
+      final response = await client
+          .post(
+            uri,
+            headers: _defaultHeaders(token: token),
+            body: jsonEncode({
+              'pelanggan_id': pelangganId,
+              'teknisi_id': teknisiId,
+              'skor': skor,
+              'ulasan': (trimmedUlasan != null && trimmedUlasan.isNotEmpty)
+                  ? trimmedUlasan
+                  : null,
+            }),
+          )
+          .timeout(_timeout);
+
+      final body = _tryDecodeMap(response.body);
+      final isSuccess =
+          response.statusCode >= 200 &&
+          response.statusCode < 300 &&
+          (body == null || body['success'] != false);
+
+      if (isSuccess) {
+        final dynamic rawData = body?['data'];
+        final Map<String, dynamic> dataMap =
+            rawData is Map<String, dynamic> ? rawData : {};
+        return {
+          'success': true,
+          'message': (body?['message'] ?? 'Rating dan ulasan berhasil disimpan')
+              .toString(),
+          'data': dataMap,
+        };
+      }
+
+      return {
+        'success': false,
+        'statusCode': response.statusCode,
+        'message': _extractErrorMessage(
+          body,
+          'Gagal mengirim rating (HTTP ${response.statusCode}).',
+        ),
+      };
+    } on TimeoutException {
+      return {
+        'success': false,
+        'message': 'Koneksi ke server timeout saat mengirim rating.',
+      };
+    } catch (_) {
+      return {
+        'success': false,
+        'message': 'Tidak dapat terhubung ke server untuk mengirim rating.',
+      };
     }
   }
 
