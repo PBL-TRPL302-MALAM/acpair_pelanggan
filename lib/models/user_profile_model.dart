@@ -94,6 +94,7 @@ class UserProfileModel {
   final String alamatDetail;
   final double? lokasiLat;
   final double? lokasiLng;
+  final String? fotoProfil;
   final String avatarAsset;
   final bool isPhoneVerified;
   final int registeredUnitsCount;
@@ -106,11 +107,19 @@ class UserProfileModel {
     this.alamatDetail = '',
     this.lokasiLat,
     this.lokasiLng,
+    this.fotoProfil,
     this.avatarAsset = 'icon/customer_avatar.jpg',
     this.isPhoneVerified = true,
     this.registeredUnitsCount = 0,
     this.completedServicesCount = 0,
   });
+
+  /// Mengambil inisial nama satu huruf kapital (contoh: "Dwiki" -> "D", fallback "?" jika kosong)
+  String get initials {
+    final clean = name.trim();
+    if (clean.isEmpty) return '?';
+    return clean[0].toUpperCase();
+  }
 
   UserProfileModel copyWith({
     String? id,
@@ -119,6 +128,7 @@ class UserProfileModel {
     String? alamatDetail,
     double? lokasiLat,
     double? lokasiLng,
+    String? fotoProfil,
     String? avatarAsset,
     bool? isPhoneVerified,
     int? registeredUnitsCount,
@@ -131,6 +141,7 @@ class UserProfileModel {
       alamatDetail: alamatDetail ?? this.alamatDetail,
       lokasiLat: lokasiLat ?? this.lokasiLat,
       lokasiLng: lokasiLng ?? this.lokasiLng,
+      fotoProfil: fotoProfil ?? this.fotoProfil,
       avatarAsset: avatarAsset ?? this.avatarAsset,
       isPhoneVerified: isPhoneVerified ?? this.isPhoneVerified,
       registeredUnitsCount: registeredUnitsCount ?? this.registeredUnitsCount,

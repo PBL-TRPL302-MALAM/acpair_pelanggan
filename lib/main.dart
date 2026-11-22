@@ -2,7 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'screens/login_screen.dart';
+import 'screens/main_navigation_shell.dart';
+import 'screens/splash_screen.dart';
 import 'theme/app_colors.dart';
+
+export 'screens/splash_screen.dart';
+
+typedef AuthSessionGate = SplashScreen;
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -21,15 +27,15 @@ class ACPairApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'ACPair - Digital AC Solutions',
+      title: 'AcPair',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         useMaterial3: true,
         fontFamily: GoogleFonts.poppins().fontFamily,
         scaffoldBackgroundColor: AppColors.pageBackground,
         colorScheme: ColorScheme.fromSeed(
-          seedColor: AppColors.primaryBlue,
-          primary: AppColors.primaryBlue,
+          seedColor: const Color(0xFF0B63B8),
+          primary: const Color(0xFF0B63B8),
           surface: Colors.white,
         ),
         appBarTheme: const AppBarTheme(
@@ -39,7 +45,11 @@ class ACPairApp extends StatelessWidget {
           iconTheme: IconThemeData(color: AppColors.textHeadline),
         ),
       ),
-      home: const LoginScreen(),
+      routes: {
+        '/login': (_) => const LoginScreen(),
+        '/home': (_) => const MainNavigationShell(),
+      },
+      home: const SplashScreen(),
     );
   }
 }

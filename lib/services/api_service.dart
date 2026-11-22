@@ -17,6 +17,7 @@ class ApiService {
   static const String _keyUserId = 'user_id';
   static const String _keyUserNama = 'user_nama';
   static const String _keyUserNoTelepon = 'user_no_telepon';
+  static const String _keyUserFotoProfil = 'user_foto_profil';
   static const String _keySavedLat = 'saved_lat';
   static const String _keySavedLng = 'saved_lng';
   static const String _keySavedAlamat = 'saved_alamat';
@@ -204,12 +205,14 @@ class ApiService {
         final String userPhone =
             (userMap['no_telepon'] ?? userMap['phone'] ?? normalizedPhone)
                 .toString();
+        final String? userFoto = userMap['foto_profil']?.toString();
 
         await saveSession(
           token: token,
           id: userId,
           nama: userNama,
           noTelepon: userPhone,
+          fotoProfil: userFoto,
         );
 
         final String? alamatDetail = userMap['alamat_detail']?.toString();
@@ -380,6 +383,8 @@ class ApiService {
             (userMap['no_telepon'] ?? dataMap['no_telepon'] ?? '')
                 .toString()
                 .trim();
+        final String? fotoProfil =
+            (userMap['foto_profil'] ?? dataMap['foto_profil'])?.toString();
         final String alamatDetail =
             (userMap['alamat_detail'] ?? dataMap['alamat_detail'] ?? '')
                 .toString()
@@ -410,6 +415,9 @@ class ApiService {
         if (noTelepon.isNotEmpty) {
           await prefs.setString(_keyUserNoTelepon, noTelepon);
         }
+        if (fotoProfil != null) {
+          await prefs.setString(_keyUserFotoProfil, fotoProfil);
+        }
         await saveLocationData(
           alamat: alamatDetail.isNotEmpty ? alamatDetail : null,
           lat: lokasiLat,
@@ -422,6 +430,7 @@ class ApiService {
             'id': (userMap['id'] ?? cleanId).toString(),
             'nama': nama,
             'no_telepon': noTelepon,
+            'foto_profil': fotoProfil,
             'alamat_detail': alamatDetail,
             'lokasi_lat': lokasiLat,
             'lokasi_lng': lokasiLng,
@@ -1101,12 +1110,26 @@ class ApiService {
     required String id,
     required String nama,
     required String noTelepon,
+    String? fotoProfil,
   }) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_keyToken, token);
     await prefs.setString(_keyUserId, id);
+    await prefs.setString('id', id);
     await prefs.setString(_keyUserNama, nama);
     await prefs.setString(_keyUserNoTelepon, noTelepon);
+    if (fotoProfil != null) {
+      await prefs.setString(_keyUserFotoProfil, fotoProfil);
+    }
+  }
+
+  /// Mengecek apakah sesi login (`token` serta `user_id` / `id`) tersedia dan tidak kosong.
+  static Future<bool> hasActiveSession() async {
+    final prefs = await SharedPreferences.getInstance();
+    final token = (prefs.getString(_keyToken) ?? '').trim();
+    final rawUserId = prefs.get(_keyUserId) ?? prefs.get('id');
+    final userId = (rawUserId?.toString() ?? '').trim();
+    return token.isNotEmpty && userId.isNotEmpty;
   }
 
   static Future<void> saveLocationData({
@@ -1142,26 +1165,31 @@ class ApiService {
 
   static Future<String?> getUserId() async {
     final prefs = await SharedPreferences.getInstance();
-    return prefs.getString(_keyUserId);
+    final raw = prefs.get(_keyUserId) ?? prefs.get('id');
+    final value = raw?.toString().trim();
+    return (value != null && value.isNotEmpty) ? value : null;
   }
 
   static Future<String?> getUserName() async {
     final prefs = await SharedPreferences.getInstance();
-    return prefs.getString(_keyUserNama);
+    return prefs.getString(_keyUserNama) ?? prefs.getString('nama');
   }
 
   static Future<String?> getUserPhone() async {
     final prefs = await SharedPreferences.getInstance();
-    return prefs.getString(_keyUserNoTelepon);
+    return prefs.getString(_keyUserNoTelepon) ?? prefs.getString('no_telepon');
   }
 
   static Future<Map<String, String?>> getUserData() async {
     final prefs = await SharedPreferences.getInstance();
+    final rawId = prefs.get(_keyUserId) ?? prefs.get('id');
     return {
       'token': prefs.getString(_keyToken),
-      'id': prefs.getString(_keyUserId),
-      'nama': prefs.getString(_keyUserNama),
-      'no_telepon': prefs.getString(_keyUserNoTelepon),
+      'id': rawId?.toString(),
+      'nama': prefs.getString(_keyUserNama) ?? prefs.getString('nama'),
+      'no_telepon':
+          prefs.getString(_keyUserNoTelepon) ?? prefs.getString('no_telepon'),
+      'foto_profil': prefs.getString(_keyUserFotoProfil) ?? prefs.getString('foto_profil'),
       'saved_alamat': prefs.getString(_keySavedAlamat),
     };
   }
@@ -1170,8 +1198,13 @@ class ApiService {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_keyToken);
     await prefs.remove(_keyUserId);
+    await prefs.remove('id');
     await prefs.remove(_keyUserNama);
+    await prefs.remove('nama');
     await prefs.remove(_keyUserNoTelepon);
+    await prefs.remove('no_telepon');
+    await prefs.remove(_keyUserFotoProfil);
+    await prefs.remove('foto_profil');
     await prefs.remove(_keySavedLat);
     await prefs.remove(_keySavedLng);
     await prefs.remove(_keySavedAlamat);

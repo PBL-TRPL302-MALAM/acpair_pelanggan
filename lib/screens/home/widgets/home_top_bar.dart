@@ -6,6 +6,8 @@ class HomeTopBar extends StatelessWidget {
   final VoidCallback? onNotificationTap;
   final VoidCallback? onProfileTap;
   final double scrollProgress;
+  final String? customerName;
+  final String? fotoProfil;
   final String avatarAsset;
   final Color? backgroundColor;
 
@@ -14,9 +16,17 @@ class HomeTopBar extends StatelessWidget {
     this.onNotificationTap,
     this.onProfileTap,
     this.scrollProgress = 0.0,
+    this.customerName,
+    this.fotoProfil,
     this.avatarAsset = 'icon/customer_avatar.jpg',
     this.backgroundColor,
   });
+
+  String _getInitial(String? name) {
+    final clean = (name ?? '').trim();
+    if (clean.isEmpty) return '?';
+    return clean[0].toUpperCase();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -153,7 +163,7 @@ class HomeTopBar extends StatelessWidget {
 
         const SizedBox(width: 8),
 
-        // Profile Avatar with Green Status Dot
+        // Profile Avatar with Green Status Dot (Initials or Network Photo)
         InkWell(
           onTap: onProfileTap,
           borderRadius: BorderRadius.circular(50),
@@ -164,17 +174,35 @@ class HomeTopBar extends StatelessWidget {
                 height: 40,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
+                  color: const Color(0xFF0B63B8),
                   border: Border.all(color: const Color(0xFFBEDBFE), width: 1.5),
                 ),
                 child: ClipOval(
-                  child: Image.asset(
-                    avatarAsset,
-                    fit: BoxFit.cover,
-                    errorBuilder: (context, error, stackTrace) => Container(
-                      color: const Color(0xFFE2E8F0),
-                      child: const Icon(Icons.person, color: Color(0xFF64748B)),
-                    ),
-                  ),
+                  child: (fotoProfil != null && fotoProfil!.trim().isNotEmpty)
+                      ? Image.network(
+                          fotoProfil!.trim(),
+                          fit: BoxFit.cover,
+                          errorBuilder: (context, error, stackTrace) => Center(
+                            child: Text(
+                              _getInitial(customerName),
+                              style: const TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w800,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ),
+                        )
+                      : Center(
+                          child: Text(
+                            _getInitial(customerName),
+                            style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w800,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
                 ),
               ),
               Positioned(

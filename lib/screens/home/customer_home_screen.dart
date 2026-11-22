@@ -37,6 +37,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
   late bool _hasActiveOrder;
 
   String _customerName = 'Pelanggan ACPair';
+  String? _fotoProfil;
   List<LayananModel> _layananList = [];
   bool _isLoadingLayanan = true;
   String? _layananError;
@@ -55,9 +56,18 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
 
   Future<void> _loadCustomerName() async {
     try {
-      final savedName = await ApiService.getUserName();
-      if (mounted && savedName != null && savedName.trim().isNotEmpty) {
-        setState(() => _customerName = savedName.trim());
+      final userData = await ApiService.getUserData();
+      final savedName = userData['nama'];
+      final savedFoto = userData['foto_profil'];
+      if (mounted) {
+        setState(() {
+          if (savedName != null && savedName.trim().isNotEmpty) {
+            _customerName = savedName.trim();
+          }
+          if (savedFoto != null && savedFoto.trim().isNotEmpty) {
+            _fotoProfil = savedFoto.trim();
+          }
+        });
       }
     } catch (_) {
       // Tetap gunakan nama fallback jika SharedPreferences belum tersedia
@@ -301,6 +311,8 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                   right: 0,
                   child: HomeTopBar(
                     scrollProgress: _scrollProgress,
+                    customerName: _customerName,
+                    fotoProfil: _fotoProfil,
                     onNotificationTap: () =>
                         _showFeedback('Tidak ada notifikasi baru.'),
                     onProfileTap: () {

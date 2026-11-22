@@ -35,7 +35,7 @@ class ProfileHeaderCard extends StatelessWidget {
             padding: const EdgeInsets.all(18),
             child: Row(
               children: [
-                // 1. Avatar with Edit Camera Badge
+                // 1. Avatar with Initials or Network Photo & Camera/Verified Badge
                 GestureDetector(
                   onTap: onAvatarTap,
                   child: Stack(
@@ -45,29 +45,47 @@ class ProfileHeaderCard extends StatelessWidget {
                         height: 68,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
+                          color: const Color(0xFF0B63B8),
                           border: Border.all(
-                            color: const Color(0xFF0077C8),
+                            color: const Color(0xFF0B63B8),
                             width: 2.5,
                           ),
                           boxShadow: const [
                             BoxShadow(
-                              color: Color(0x180077C8),
+                              color: Color(0x260B63B8),
                               blurRadius: 10,
                               offset: Offset(0, 3),
                             ),
                           ],
                         ),
                         child: ClipOval(
-                          child: Image.asset(
-                            profile.avatarAsset,
-                            fit: BoxFit.cover,
-                            errorBuilder: (context, error, stackTrace) =>
-                                const Icon(
-                              Icons.person_rounded,
-                              size: 38,
-                              color: Color(0xFF0077C8),
-                            ),
-                          ),
+                          child: (profile.fotoProfil != null &&
+                                  profile.fotoProfil!.trim().isNotEmpty)
+                              ? Image.network(
+                                  profile.fotoProfil!.trim(),
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (context, error, stackTrace) =>
+                                      Center(
+                                    child: Text(
+                                      profile.initials,
+                                      style: const TextStyle(
+                                        fontSize: 26,
+                                        fontWeight: FontWeight.w800,
+                                        color: Colors.white,
+                                      ),
+                                    ),
+                                  ),
+                                )
+                              : Center(
+                                  child: Text(
+                                    profile.initials,
+                                    style: const TextStyle(
+                                      fontSize: 26,
+                                      fontWeight: FontWeight.w800,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                ),
                         ),
                       ),
                       Positioned(
@@ -76,7 +94,7 @@ class ProfileHeaderCard extends StatelessWidget {
                         child: Container(
                           padding: const EdgeInsets.all(4.5),
                           decoration: BoxDecoration(
-                            color: const Color(0xFF005D9E),
+                            color: const Color(0xFF0B63B8),
                             shape: BoxShape.circle,
                             border: Border.all(color: Colors.white, width: 2),
                           ),

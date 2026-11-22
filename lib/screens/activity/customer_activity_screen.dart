@@ -37,15 +37,33 @@ class CustomerActivityScreenState extends State<CustomerActivityScreen> {
 
   bool _isLoading = true;
   String? _errorMessage;
+  String? _customerName;
+  String? _fotoProfil;
 
   @override
   void initState() {
     super.initState();
     _selectedTabIndex = widget.initialTabIndex;
+    _loadCustomerProfile();
     _fetchOrders();
   }
 
-  Future<void> refreshOrders() => _fetchOrders();
+  Future<void> _loadCustomerProfile() async {
+    try {
+      final user = await ApiService.getUserData();
+      if (mounted) {
+        setState(() {
+          _customerName = user['nama'];
+          _fotoProfil = user['foto_profil'];
+        });
+      }
+    } catch (_) {}
+  }
+
+  Future<void> refreshOrders() {
+    _loadCustomerProfile();
+    return _fetchOrders();
+  }
 
   CustomerOrderModel _applyLocalProgressCache(CustomerOrderModel order) {
     var updated = order;
@@ -1024,6 +1042,8 @@ class CustomerActivityScreenState extends State<CustomerActivityScreen> {
                 // 1. Top App Bar
                 HomeTopBar(
                   backgroundColor: Colors.white,
+                  customerName: _customerName,
+                  fotoProfil: _fotoProfil,
                   onNotificationTap: () {
                     ScaffoldMessenger.of(context).showSnackBar(
                       const SnackBar(

@@ -3,7 +3,6 @@ import '../../models/unit_ac_model.dart';
 import '../../models/user_profile_model.dart';
 import '../../services/api_service.dart';
 import '../../theme/app_colors.dart';
-import '../login_screen.dart';
 import '../order/order_booking_wizard_screen.dart';
 import 'dialogs/logout_confirmation_dialog.dart';
 import 'widgets/profile_header_card.dart';
@@ -79,6 +78,7 @@ class CustomerProfileScreenState extends State<CustomerProfileScreen> {
       userId = (user['id'] ?? '').trim();
       final nama = (user['nama'] ?? '').trim();
       final noTelepon = (user['no_telepon'] ?? '').trim();
+      final fotoProfil = (user['foto_profil'] ?? '').trim();
       final savedAlamat = (loc['saved_alamat'] as String? ?? '').trim();
       final savedLat = loc['saved_lat'] as double?;
       final savedLng = loc['saved_lng'] as double?;
@@ -90,6 +90,7 @@ class CustomerProfileScreenState extends State<CustomerProfileScreen> {
             name: nama.isNotEmpty ? nama : _profile.name,
             phoneNumber:
                 noTelepon.isNotEmpty ? noTelepon : _profile.phoneNumber,
+            fotoProfil: fotoProfil.isNotEmpty ? fotoProfil : _profile.fotoProfil,
             alamatDetail:
                 savedAlamat.isNotEmpty ? savedAlamat : _profile.alamatDetail,
             lokasiLat: savedLat ?? _profile.lokasiLat,
@@ -122,6 +123,8 @@ class CustomerProfileScreenState extends State<CustomerProfileScreen> {
             final data = result['data'] as Map<String, dynamic>;
             final nama = (data['nama'] ?? '').toString().trim();
             final noTelepon = (data['no_telepon'] ?? '').toString().trim();
+            final fotoProfil =
+                (data['foto_profil'] ?? '').toString().trim();
             final alamatDetail =
                 (data['alamat_detail'] ?? '').toString().trim();
             final lokasiLat = data['lokasi_lat'] as double?;
@@ -138,6 +141,7 @@ class CustomerProfileScreenState extends State<CustomerProfileScreen> {
               name: nama.isNotEmpty ? nama : _profile.name,
               phoneNumber:
                   noTelepon.isNotEmpty ? noTelepon : _profile.phoneNumber,
+              fotoProfil: fotoProfil.isNotEmpty ? fotoProfil : _profile.fotoProfil,
               alamatDetail: alamatDetail,
               lokasiLat: lokasiLat,
               lokasiLng: lokasiLng,
@@ -669,9 +673,8 @@ class CustomerProfileScreenState extends State<CustomerProfileScreen> {
         onConfirmLogout: () async {
           await ApiService.clearSession();
           if (!mounted) return;
-          Navigator.pushAndRemoveUntil(
-            context,
-            MaterialPageRoute(builder: (c) => const LoginScreen()),
+          Navigator.of(context).pushNamedAndRemoveUntil(
+            '/login',
             (route) => false,
           );
         },
@@ -697,6 +700,8 @@ class CustomerProfileScreenState extends State<CustomerProfileScreen> {
                 // 1. Consistent Top App Bar
                 HomeTopBar(
                   backgroundColor: Colors.white,
+                  customerName: _profile.name,
+                  fotoProfil: _profile.fotoProfil,
                   avatarAsset: _profile.avatarAsset,
                   onNotificationTap: () =>
                       _showFeedback('Tidak ada notifikasi baru.'),
