@@ -259,6 +259,9 @@ class CustomerActivityScreenState extends State<CustomerActivityScreen> {
         'Pembayaran QRIS berhasil! Status tagihan: Lunas ($status).',
         backgroundColor: AppColors.success,
       );
+
+      // Selalu muat ulang data dari API setelah aksi bayar berhasil
+      _fetchOrders();
     } else {
       onSheetUpdated?.call();
       _showSnack(
@@ -306,6 +309,9 @@ class CustomerActivityScreenState extends State<CustomerActivityScreen> {
         'Terima kasih atas rating dan ulasan Anda!',
         backgroundColor: AppColors.success,
       );
+
+      // Selalu muat ulang data dari API setelah kirim rating berhasil
+      _fetchOrders();
       return true;
     } else {
       onSheetUpdated?.call();
@@ -834,46 +840,132 @@ class CustomerActivityScreenState extends State<CustomerActivityScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // A. Status Pembayaran / Tombol Bayar Sekarang (QRIS)
-        if (!order.isPaid)
-          SizedBox(
+        // A. Status Pembayaran / QRIS Card & Tombol Konfirmasi Pembayaran
+        if (!order.isPaid) ...[
+          Container(
             width: double.infinity,
-            child: ElevatedButton.icon(
-              onPressed: isPaying
-                  ? null
-                  : () => _handlePayOrder(
-                        order: order,
-                        onSheetUpdated: onSheetUpdated,
-                      ),
-              icon: isPaying
-                  ? const SizedBox(
-                      width: 17,
-                      height: 17,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                      ),
-                    )
-                  : const Icon(Icons.qr_code_2_rounded, size: 20),
-              label: const Text(
-                'Bayar Sekarang (QRIS)',
-                style: TextStyle(
-                  fontSize: 13.5,
-                  fontWeight: FontWeight.w800,
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: const Color(0xFFE2E8F0)),
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x06000000),
+                  blurRadius: 10,
+                  offset: Offset(0, 3),
                 ),
-              ),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF006699),
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(vertical: 13),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                elevation: 0,
-              ),
+              ],
             ),
-          )
-        else ...[
+            child: Column(
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Expanded(
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.qr_code_scanner_rounded,
+                            color: Color(0xFF006699),
+                            size: 18,
+                          ),
+                          SizedBox(width: 6),
+                          Flexible(
+                            child: Text(
+                              'Scan QRIS AcPair',
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w800,
+                                color: Color(0xFF0F172A),
+                              ),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      order.formattedBiayaFinal,
+                      style: const TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w900,
+                        color: Color(0xFF006699),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Container(
+                  width: 140,
+                  height: 140,
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: const Color(0xFFCBD5E1)),
+                  ),
+                  child: Center(
+                    child: Icon(
+                      Icons.qr_code_2_rounded,
+                      size: 120,
+                      color: const Color(0xFF0F172A),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                const Text(
+                  'Gunakan mobile banking / e-wallet untuk scan QR di atas',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w500,
+                    color: Color(0xFF64748B),
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 12),
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton.icon(
+                    onPressed: isPaying
+                        ? null
+                        : () => _handlePayOrder(
+                              order: order,
+                              onSheetUpdated: onSheetUpdated,
+                            ),
+                    icon: isPaying
+                        ? const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                            ),
+                          )
+                        : const Icon(Icons.check_circle_outline_rounded, size: 18),
+                    label: const Text(
+                      'Konfirmasi Sudah Bayar',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF006699),
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      elevation: 0,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ] else ...[
           Container(
             width: double.infinity,
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
@@ -894,9 +986,11 @@ class CustomerActivityScreenState extends State<CustomerActivityScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
-                        'Status Tagihan: LUNAS (settlement)',
-                        style: TextStyle(
+                      Text(
+                        order.transactionId != null
+                            ? 'Lunas (settlement)'
+                            : 'Status Tagihan: LUNAS (settlement)',
+                        style: const TextStyle(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w800,
                           color: Color(0xFF14532D),
@@ -904,7 +998,7 @@ class CustomerActivityScreenState extends State<CustomerActivityScreen> {
                       ),
                       if (order.transactionId != null)
                         Text(
-                          'ID Transaksi: ${order.transactionId} • Metode: QRIS',
+                          'ID Transaksi: ${order.transactionId}',
                           style: const TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w600,
@@ -950,7 +1044,7 @@ class CustomerActivityScreenState extends State<CustomerActivityScreen> {
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      'Rating & Ulasan Terkirim (${order.ratingSkor ?? 5}/5 ★)',
+                      'Rating & Ulasan Telah Dikirim (${order.ratingSkor ?? 5}/5 ★)',
                       style: const TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,

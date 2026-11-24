@@ -142,13 +142,20 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
     super.dispose();
   }
 
-  void _navigateToBooking({int? layananId, String? categoryTitle}) {
+  void _navigateToBooking({
+    int? layananId,
+    String? categoryTitle,
+    LayananModel? service,
+  }) {
     Navigator.push(
       context,
       MaterialPageRoute(
         builder: (_) => OrderBookingWizardScreen(
-          initialLayananId: layananId,
-          initialCategoryTitle: categoryTitle,
+          initialServiceId: layananId ?? service?.id,
+          initialLayananId: layananId ?? service?.id,
+          initialCategoryTitle: categoryTitle ?? service?.nama,
+          selectedService: service,
+          initialService: service,
         ),
       ),
     );
@@ -268,15 +275,16 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                         ),
                         const SizedBox(height: 22),
 
-                        // 5. Katalog Layanan Dinamis dari GET /layanan
+                        // 5. Katalog Layanan Dinamis dari GET /layanan (Maksimal 4 Layanan di Beranda)
                         ServiceGridSection(
-                          layananList: _filteredLayanan,
+                          layananList: _filteredLayanan.take(4).toList(),
                           isLoading: _isLoadingLayanan,
                           errorMessage: _layananError,
                           onRetry: _fetchLayanan,
                           onLayananTap: (layanan) => _navigateToBooking(
                             layananId: layanan.id,
                             categoryTitle: layanan.nama,
+                            service: layanan,
                           ),
                           onPilihJadwalkanTap: () => _navigateToBooking(),
                         ),

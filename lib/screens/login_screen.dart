@@ -139,67 +139,19 @@ class _LoginScreenState extends State<LoginScreen> {
               constraints: const BoxConstraints(maxWidth: 440),
               child: SingleChildScrollView(
                 physics: const BouncingScrollPhysics(),
-                padding: const EdgeInsets.symmetric(horizontal: 24),
+                padding: const EdgeInsets.symmetric(horizontal: 20),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
-                    const SizedBox(height: 12),
-
-                    // Top Bar: Circular Back Button
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: InkWell(
-                        onTap: () {
-                          if (Navigator.of(context).canPop()) {
-                            Navigator.of(context).pop();
-                          } else {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text('Tombol kembali ditekan'),
-                                duration: Duration(seconds: 1),
-                                behavior: SnackBarBehavior.floating,
-                              ),
-                            );
-                          }
-                        },
-                        borderRadius: BorderRadius.circular(50),
-                        child: Container(
-                          width: 44,
-                          height: 44,
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                              color: const Color(0xFFE2E8F0),
-                              width: 1,
-                            ),
-                            boxShadow: const [
-                              BoxShadow(
-                                color: Color(0x0A000000),
-                                blurRadius: 8,
-                                offset: Offset(0, 2),
-                              ),
-                            ],
-                          ),
-                          child: const Center(
-                            child: Icon(
-                              Icons.arrow_back,
-                              color: Color(0xFF1E293B),
-                              size: 20,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 24),
+                    const SizedBox(height: 14),
 
                     // Logo Container (Squircle with soft shadow & border)
                     Container(
-                      width: 74,
-                      height: 74,
+                      width: 62,
+                      height: 62,
                       decoration: BoxDecoration(
                         color: Colors.white,
-                        borderRadius: BorderRadius.circular(22),
+                        borderRadius: BorderRadius.circular(18),
                         border: Border.all(
                           color: const Color(0xFFE2E8F0),
                           width: 1.2,
@@ -207,55 +159,55 @@ class _LoginScreenState extends State<LoginScreen> {
                         boxShadow: const [
                           BoxShadow(
                             color: Color(0x100077C8),
-                            blurRadius: 16,
-                            offset: Offset(0, 6),
+                            blurRadius: 14,
+                            offset: Offset(0, 4),
                           ),
                         ],
                       ),
-                      padding: const EdgeInsets.all(12),
+                      padding: const EdgeInsets.all(10),
                       child: Image.asset(
                         'icon/logo-removebg-preview.png',
                         fit: BoxFit.contain,
                         errorBuilder: (context, error, stackTrace) {
                           return const Icon(
                             Icons.ac_unit_rounded,
-                            size: 38,
+                            size: 32,
                             color: AppColors.primaryBlue,
                           );
                         },
                       ),
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 10),
 
                     // Brand Title: ACPair
                     const Text(
                       'ACPair',
                       style: TextStyle(
-                        fontSize: 27,
+                        fontSize: 24,
                         fontWeight: FontWeight.w800,
                         color: AppColors.brandTitle,
-                        letterSpacing: -0.5,
+                        letterSpacing: -0.4,
                       ),
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: 2),
 
                     // Tagline: DIGITAL AC SOLUTIONS
                     const Text(
                       'DIGITAL AC SOLUTIONS',
                       style: TextStyle(
-                        fontSize: 12,
+                        fontSize: 10.5,
                         fontWeight: FontWeight.w700,
                         color: AppColors.textSubtitle,
-                        letterSpacing: 1.4,
+                        letterSpacing: 1.2,
                       ),
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 10),
 
                     // Trust Badge (Pill)
                     Container(
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 8,
+                        horizontal: 12,
+                        vertical: 6,
                       ),
                       decoration: BoxDecoration(
                         color: AppColors.badgeBackground,
@@ -271,14 +223,14 @@ class _LoginScreenState extends State<LoginScreen> {
                           Icon(
                             Icons.verified,
                             color: AppColors.badgeIcon,
-                            size: 17,
+                            size: 15,
                           ),
-                          SizedBox(width: 6),
+                          SizedBox(width: 5),
                           Flexible(
                             child: Text(
                               'Layanan Servis AC Presisi & Bergaransi 30 Hari',
                               style: TextStyle(
-                                fontSize: 12,
+                                fontSize: 11,
                                 fontWeight: FontWeight.w600,
                                 color: AppColors.badgeText,
                                 letterSpacing: 0.1,
@@ -289,14 +241,14 @@ class _LoginScreenState extends State<LoginScreen> {
                         ],
                       ),
                     ),
-                    const SizedBox(height: 24),
+                    const SizedBox(height: 16),
 
                     // Main White Card
                     Container(
                       width: double.infinity,
                       decoration: BoxDecoration(
                         color: AppColors.cardWhite,
-                        borderRadius: BorderRadius.circular(24),
+                        borderRadius: BorderRadius.circular(22),
                         border: Border.all(
                           color: const Color(0xFFE2E8F0),
                           width: 1.2,
@@ -304,14 +256,14 @@ class _LoginScreenState extends State<LoginScreen> {
                         boxShadow: const [
                           BoxShadow(
                             color: Color(0x0A0F172A),
-                            blurRadius: 24,
-                            offset: Offset(0, 8),
+                            blurRadius: 20,
+                            offset: Offset(0, 6),
                           ),
                         ],
                       ),
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 24,
-                        vertical: 28,
+                        horizontal: 20,
+                        vertical: 18,
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -320,53 +272,53 @@ class _LoginScreenState extends State<LoginScreen> {
                           const Text(
                             'Masuk ke Akun Anda',
                             style: TextStyle(
-                              fontSize: 23,
+                              fontSize: 20,
                               fontWeight: FontWeight.w800,
                               color: AppColors.textHeadline,
-                              letterSpacing: -0.4,
+                              letterSpacing: -0.3,
                             ),
                           ),
-                          const SizedBox(height: 8),
+                          const SizedBox(height: 4),
 
                           // Card Subtitle
                           const Text(
                             'Masukkan nomor WhatsApp terdaftar dan 6 digit PIN keamanan akun Anda.',
                             style: TextStyle(
-                              fontSize: 14.5,
+                              fontSize: 12.5,
                               fontWeight: FontWeight.w400,
                               color: AppColors.textSubtitle,
-                              height: 1.45,
+                              height: 1.35,
                             ),
                           ),
-                          const SizedBox(height: 24),
+                          const SizedBox(height: 16),
 
                           // Field Label: Nomor WhatsApp
                           const Text(
                             'Nomor WhatsApp',
                             style: TextStyle(
-                              fontSize: 14.5,
+                              fontSize: 13,
                               fontWeight: FontWeight.w700,
                               color: AppColors.textHeadline,
                             ),
                           ),
-                          const SizedBox(height: 8),
+                          const SizedBox(height: 6),
 
                           // WhatsApp Input Box
                           WhatsAppInputField(
                             controller: _phoneController,
                           ),
-                          const SizedBox(height: 18),
+                          const SizedBox(height: 12),
 
                           // Field Label: PIN Keamanan (6 Digit)
                           const Text(
                             'PIN Keamanan (6 Digit)',
                             style: TextStyle(
-                              fontSize: 14.5,
+                              fontSize: 13,
                               fontWeight: FontWeight.w700,
                               color: AppColors.textHeadline,
                             ),
                           ),
-                          const SizedBox(height: 8),
+                          const SizedBox(height: 6),
 
                           // PIN Input Box matching WhatsAppInputField aesthetic
                           Container(
@@ -382,22 +334,22 @@ class _LoginScreenState extends State<LoginScreen> {
                             ),
                             padding: const EdgeInsets.symmetric(
                               horizontal: 16,
-                              vertical: 4,
+                              vertical: 2,
                             ),
                             child: Row(
                               children: [
                                 const Icon(
                                   Icons.lock_outline_rounded,
                                   color: Color(0xFF0F172A),
-                                  size: 22,
+                                  size: 20,
                                 ),
-                                const SizedBox(width: 12),
+                                const SizedBox(width: 10),
                                 Container(
-                                  height: 26,
+                                  height: 24,
                                   width: 1.5,
                                   color: const Color(0xFFCBD5E1),
                                 ),
-                                const SizedBox(width: 12),
+                                const SizedBox(width: 10),
                                 Expanded(
                                   child: TextField(
                                     controller: _pinController,
@@ -410,7 +362,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                       FilteringTextInputFormatter.digitsOnly,
                                     ],
                                     style: const TextStyle(
-                                      fontSize: 19,
+                                      fontSize: 18,
                                       fontWeight: FontWeight.w700,
                                       color: Color(0xFF1E293B),
                                       letterSpacing: 4.0,
@@ -419,7 +371,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                     decoration: const InputDecoration(
                                       hintText: '••••••',
                                       hintStyle: TextStyle(
-                                        fontSize: 19,
+                                        fontSize: 18,
                                         fontWeight: FontWeight.w600,
                                         color: Color(0xFF94A3B8),
                                         letterSpacing: 4.0,
@@ -428,7 +380,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                       border: InputBorder.none,
                                       isDense: true,
                                       contentPadding:
-                                          EdgeInsets.symmetric(vertical: 14),
+                                          EdgeInsets.symmetric(vertical: 12),
                                     ),
                                     onSubmitted: (_) => _handleLogin(),
                                   ),
@@ -449,7 +401,7 @@ class _LoginScreenState extends State<LoginScreen> {
                               ],
                             ),
                           ),
-                          const SizedBox(height: 14),
+                          const SizedBox(height: 10),
 
                           // Hint Text with Green Icon
                           Row(
@@ -459,30 +411,30 @@ class _LoginScreenState extends State<LoginScreen> {
                                 padding: EdgeInsets.only(top: 2),
                                 child: Icon(
                                   Icons.verified_user_outlined,
-                                  size: 15,
+                                  size: 14,
                                   color: AppColors.textHintGreen,
                                 ),
                               ),
-                              SizedBox(width: 8),
+                              SizedBox(width: 6),
                               Expanded(
                                 child: Text(
                                   'Akses akun pelanggan aman dengan nomor WhatsApp & PIN 6-digit.',
                                   style: TextStyle(
-                                    fontSize: 13,
+                                    fontSize: 11.5,
                                     fontWeight: FontWeight.w500,
                                     color: AppColors.textSubtitle,
-                                    height: 1.35,
+                                    height: 1.3,
                                   ),
                                 ),
                               ),
                             ],
                           ),
-                          const SizedBox(height: 24),
+                          const SizedBox(height: 18),
 
                           // Primary Action Button (CTA)
                           SizedBox(
                             width: double.infinity,
-                            height: 52,
+                            height: 48,
                             child: ElevatedButton(
                               onPressed: _isLoading ? null : _handleLogin,
                               style: ElevatedButton.styleFrom(
@@ -495,12 +447,12 @@ class _LoginScreenState extends State<LoginScreen> {
                                   borderRadius: BorderRadius.circular(16),
                                 ),
                                 padding:
-                                    const EdgeInsets.symmetric(horizontal: 20),
+                                    const EdgeInsets.symmetric(horizontal: 16),
                               ),
                               child: _isLoading
                                   ? const SizedBox(
-                                      width: 22,
-                                      height: 22,
+                                      width: 20,
+                                      height: 20,
                                       child: CircularProgressIndicator(
                                         strokeWidth: 2.5,
                                         valueColor:
@@ -519,7 +471,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                           Text(
                                             'Masuk ke Akun',
                                             style: TextStyle(
-                                              fontSize: 16,
+                                              fontSize: 15,
                                               fontWeight: FontWeight.w700,
                                               letterSpacing: 0.2,
                                             ),
@@ -527,14 +479,14 @@ class _LoginScreenState extends State<LoginScreen> {
                                           SizedBox(width: 8),
                                           Icon(
                                             Icons.arrow_forward_rounded,
-                                            size: 19,
+                                            size: 18,
                                           ),
                                         ],
                                       ),
                                     ),
                             ),
                           ),
-                          const SizedBox(height: 22),
+                          const SizedBox(height: 14),
 
                           // Switcher to Register
                           Center(
@@ -556,26 +508,29 @@ class _LoginScreenState extends State<LoginScreen> {
                               child: Padding(
                                 padding: const EdgeInsets.symmetric(
                                   vertical: 4,
-                                  horizontal: 8,
+                                  horizontal: 4,
                                 ),
-                                child: RichText(
-                                  text: const TextSpan(
-                                    style: TextStyle(
-                                      fontSize: 14.5,
-                                      color: AppColors.textSubtitle,
-                                    ),
-                                    children: [
-                                      TextSpan(
-                                        text: 'Belum memiliki akun ACPair? ',
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: RichText(
+                                    text: const TextSpan(
+                                      style: TextStyle(
+                                        fontSize: 13,
+                                        color: AppColors.textSubtitle,
                                       ),
-                                      TextSpan(
-                                        text: 'Daftar Sekarang',
-                                        style: TextStyle(
-                                          fontWeight: FontWeight.w700,
-                                          color: AppColors.primaryBlue,
+                                      children: [
+                                        TextSpan(
+                                          text: 'Belum memiliki akun ACPair? ',
                                         ),
-                                      ),
-                                    ],
+                                        TextSpan(
+                                          text: 'Daftar Sekarang',
+                                          style: TextStyle(
+                                            fontWeight: FontWeight.w700,
+                                            color: AppColors.primaryBlue,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
                                   ),
                                 ),
                               ),
@@ -585,7 +540,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                     ),
 
-                    const SizedBox(height: 32),
+                    const SizedBox(height: 16),
                   ],
                 ),
               ),

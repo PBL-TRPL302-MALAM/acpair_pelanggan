@@ -55,6 +55,15 @@ class _RegisterScreenState extends State<RegisterScreen> {
       return;
     }
 
+    final cleanPhone = IndonesianPhoneNumberFormatter.clean(phone);
+    if (cleanPhone.length < 9) {
+      _showError('Nomor WhatsApp minimal 9 digit.');
+      return;
+    }
+
+    final normalizedPhone =
+        IndonesianPhoneNumberFormatter.toNormalized08(phone);
+
     if (pin.length != 6 || !RegExp(r'^\d{6}$').hasMatch(pin)) {
       _showError('PIN harus terdiri dari 6 digit angka.');
       return;
@@ -63,7 +72,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     setState(() => _isLoading = true);
     final result = await ApiService.registerPelanggan(
       nama: name,
-      noTelepon: phone,
+      noTelepon: normalizedPhone,
       pin: pin,
     );
 

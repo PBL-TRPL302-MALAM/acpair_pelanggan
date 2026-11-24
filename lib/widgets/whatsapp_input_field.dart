@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../theme/app_colors.dart';
+import '../utils/phone_number_formatter.dart';
+export '../utils/phone_number_formatter.dart';
 
 class WhatsAppInputField extends StatefulWidget {
   final TextEditingController controller;
@@ -83,7 +85,7 @@ class _WhatsAppInputFieldState extends State<WhatsAppInputField> {
               keyboardType: TextInputType.phone,
               inputFormatters: [
                 FilteringTextInputFormatter.allow(RegExp(r'[0-9\-]')),
-                _PhoneNumberFormatter(),
+                const IndonesianPhoneNumberFormatter(),
               ],
               style: const TextStyle(
                 fontSize: 19,
@@ -113,33 +115,6 @@ class _WhatsAppInputFieldState extends State<WhatsAppInputField> {
   }
 }
 
-/// Custom Auto Formatter untuk nomor telepon (misal: 812-8823-9014)
-class _PhoneNumberFormatter extends TextInputFormatter {
-  @override
-  TextEditingValue formatEditUpdate(
-    TextEditingValue oldValue,
-    TextEditingValue newValue,
-  ) {
-    String text = newValue.text.replaceAll('-', '');
-    if (text.length > 13) {
-      text = text.substring(0, 13);
-    }
-
-    final StringBuffer buffer = StringBuffer();
-    for (int i = 0; i < text.length; i++) {
-      if (i == 3 || i == 7 || i == 11) {
-        buffer.write('-');
-      }
-      buffer.write(text[i]);
-    }
-
-    final String formatted = buffer.toString();
-    return TextEditingValue(
-      text: formatted,
-      selection: TextSelection.collapsed(offset: formatted.length),
-    );
-  }
-}
 
 /// Precise WhatsApp Vector Outline Icon
 class _WhatsAppVectorIcon extends StatelessWidget {

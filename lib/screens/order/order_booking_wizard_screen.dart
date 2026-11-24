@@ -15,15 +15,21 @@ import 'widgets/order_step_indicator.dart';
 class OrderBookingWizardScreen extends StatefulWidget {
   final int initialStep;
   final int? initialLayananId;
+  final int? initialServiceId;
   final String? initialCategoryTitle;
   final int? initialUnitAcId;
+  final LayananModel? initialService;
+  final LayananModel? selectedService;
 
   const OrderBookingWizardScreen({
     super.key,
     this.initialStep = 1,
     this.initialLayananId,
+    this.initialServiceId,
     this.initialCategoryTitle,
     this.initialUnitAcId,
+    this.initialService,
+    this.selectedService,
   });
 
   @override
@@ -46,11 +52,22 @@ class _OrderBookingWizardScreenState extends State<OrderBookingWizardScreen> {
   String _pelangganId = '';
   bool _isSubmitting = false;
 
+  int? get _targetServiceId =>
+      widget.initialServiceId ??
+      widget.initialLayananId ??
+      widget.selectedService?.id ??
+      widget.initialService?.id;
+
+  LayananModel? get _initialService =>
+      widget.selectedService ?? widget.initialService;
+
   @override
   void initState() {
     super.initState();
     _currentStep = widget.initialStep;
-    _state = OrderBookingState();
+    _state = OrderBookingState(
+      selectedLayanan: _initialService,
+    );
     _loadInitialData();
   }
 
@@ -80,11 +97,12 @@ class _OrderBookingWizardScreenState extends State<OrderBookingWizardScreen> {
         _isLoadingLayanan = false;
         _layananError = null;
 
-        if (_state.selectedLayanan == null && items.isNotEmpty) {
+        if (items.isNotEmpty) {
           LayananModel? matched;
-          if (widget.initialLayananId != null) {
+          final targetId = _targetServiceId;
+          if (targetId != null) {
             for (final item in items) {
-              if (item.id == widget.initialLayananId) {
+              if (item.id == targetId) {
                 matched = item;
                 break;
               }
@@ -103,7 +121,22 @@ class _OrderBookingWizardScreenState extends State<OrderBookingWizardScreen> {
               }
             }
           }
-          _state.selectedLayanan = matched ?? items.first;
+          if (matched == null && _state.selectedLayanan != null) {
+            for (final item in items) {
+              if (item.id == _state.selectedLayanan!.id) {
+                matched = item;
+                break;
+              }
+            }
+          }
+
+          // Otomatis set layanan tersebut sebagai pilihan aktif jika ada layanan awal yang dikirim.
+          // Hanya gunakan layanan pertama sebagai default jika tidak ada layanan yang dikirim.
+          if (matched != null) {
+            _state.selectedLayanan = matched;
+          } else if (_state.selectedLayanan == null) {
+            _state.selectedLayanan = items.first;
+          }
         }
       });
     } catch (e) {

@@ -4,6 +4,7 @@ import '../../../theme/app_colors.dart';
 
 class ServiceGridSection extends StatelessWidget {
   final List<LayananModel> layananList;
+  final int maxItems;
   final bool isLoading;
   final String? errorMessage;
   final VoidCallback? onRetry;
@@ -13,6 +14,7 @@ class ServiceGridSection extends StatelessWidget {
   const ServiceGridSection({
     super.key,
     required this.layananList,
+    this.maxItems = 4,
     this.isLoading = false,
     this.errorMessage,
     this.onRetry,
@@ -233,10 +235,12 @@ class ServiceGridSection extends StatelessWidget {
   }
 
   Widget _buildLayananGrid() {
+    final displayedList =
+        maxItems > 0 ? layananList.take(maxItems).toList() : layananList;
     return GridView.builder(
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
-      itemCount: layananList.length,
+      itemCount: displayedList.length,
       gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
         crossAxisCount: 2,
         crossAxisSpacing: 12,
@@ -244,7 +248,7 @@ class ServiceGridSection extends StatelessWidget {
         mainAxisExtent: 158,
       ),
       itemBuilder: (context, index) {
-        final item = layananList[index];
+        final item = displayedList[index];
         return InkWell(
           onTap: () => onLayananTap?.call(item),
           borderRadius: BorderRadius.circular(18),

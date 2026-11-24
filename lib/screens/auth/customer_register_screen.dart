@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../theme/app_colors.dart';
+import '../../utils/phone_number_formatter.dart';
 import 'location_confirmation_screen.dart';
 
 class CustomerRegisterScreen extends StatefulWidget {
@@ -26,7 +27,9 @@ class _CustomerRegisterScreenState extends State<CustomerRegisterScreen> {
     super.initState();
     _nameController = TextEditingController();
     _phoneController = TextEditingController(
-      text: widget.initialPhone ?? '',
+      text: widget.initialPhone != null && widget.initialPhone!.isNotEmpty
+          ? IndonesianPhoneNumberFormatter.format(widget.initialPhone!)
+          : '',
     );
   }
 
@@ -50,7 +53,7 @@ class _CustomerRegisterScreenState extends State<CustomerRegisterScreen> {
 
   void _handleSubmit() {
     final name = _nameController.text.trim();
-    final phone = _phoneController.text.trim();
+    final rawPhone = _phoneController.text.trim();
     final pin = _pinController.text.trim();
 
     if (name.isEmpty) {
@@ -58,10 +61,21 @@ class _CustomerRegisterScreenState extends State<CustomerRegisterScreen> {
       return;
     }
 
-    if (phone.isEmpty) {
+    if (rawPhone.isEmpty) {
       _showError('Silakan masukkan nomor WhatsApp.');
       return;
     }
+
+    // Bersihkan tanda '-' dan ambil digit murni
+    final cleanDigits = IndonesianPhoneNumberFormatter.clean(rawPhone);
+    if (cleanDigits.length < 9) {
+      _showError('Nomor WhatsApp minimal 9 digit.');
+      return;
+    }
+
+    // Normalisasi format no_telepon menjadi 08... agar konsisten dengan database dan login
+    final normalizedPhone =
+        IndonesianPhoneNumberFormatter.toNormalized08(rawPhone);
 
     if (pin.length != 6 || !RegExp(r'^\d{6}$').hasMatch(pin)) {
       _showError('PIN harus terdiri dari 6 digit angka.');
@@ -73,7 +87,7 @@ class _CustomerRegisterScreenState extends State<CustomerRegisterScreen> {
       MaterialPageRoute(
         builder: (_) => LocationConfirmationScreen(
           customerName: name,
-          customerPhone: phone,
+          customerPhone: normalizedPhone,
           customerPin: pin,
         ),
       ),
@@ -324,6 +338,12 @@ class _CustomerRegisterScreenState extends State<CustomerRegisterScreen> {
                             child: TextField(
                               controller: _phoneController,
                               keyboardType: TextInputType.phone,
+                              inputFormatters: [
+                                FilteringTextInputFormatter.allow(
+                                  RegExp(r'[0-9\-]'),
+                                ),
+                                const IndonesianPhoneNumberFormatter(),
+                              ],
                               style: const TextStyle(
                                 fontSize: 16,
                                 fontWeight: FontWeight.w700,
@@ -331,7 +351,7 @@ class _CustomerRegisterScreenState extends State<CustomerRegisterScreen> {
                                 letterSpacing: 0.3,
                               ),
                               decoration: const InputDecoration(
-                                hintText: '812-xxxx-xxxx',
+                                hintText: '876-5432-2345',
                                 hintStyle: TextStyle(
                                   fontSize: 15,
                                   color: Color(0xFF94A3B8),

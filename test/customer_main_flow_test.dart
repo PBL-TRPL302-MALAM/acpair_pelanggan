@@ -636,8 +636,9 @@ void main() {
           );
           await tester.pumpAndSettle();
 
-          // Tombol Bayar Sekarang (QRIS) tampil untuk order berstatus selesai
-          final bayarBtn = find.text('Bayar Sekarang (QRIS)');
+          // Kartu QRIS & Tombol Konfirmasi Sudah Bayar tampil untuk order berstatus selesai yang belum lunas
+          expect(find.text('Scan QRIS AcPair'), findsOneWidget);
+          final bayarBtn = find.text('Konfirmasi Sudah Bayar');
           expect(bayarBtn, findsOneWidget);
 
           await tester.tap(bayarBtn);
@@ -645,9 +646,17 @@ void main() {
 
           expect(bayarPayload?['metode'], 'qris');
           expect(
-            find.text('Status Tagihan: LUNAS (settlement)'),
+            find.text('Lunas (settlement)'),
             findsOneWidget,
           );
+          expect(
+            find.text('ID Transaksi: TRX-95001'),
+            findsOneWidget,
+          );
+
+          // Setelah lunas, tombol bayar tidak lagi tampil
+          expect(find.text('Konfirmasi Sudah Bayar'), findsNothing);
+          expect(find.text('Bayar Sekarang (QRIS)'), findsNothing);
 
           // Setelah lunas, form Beri Rating & Ulasan tampil
           expect(find.text('Beri Rating & Ulasan'), findsOneWidget);
@@ -677,7 +686,7 @@ void main() {
           );
           expect(find.text('Kirim Rating & Ulasan'), findsNothing);
           expect(
-            find.text('Rating & Ulasan Terkirim (4/5 ★)'),
+            find.text('Rating & Ulasan Telah Dikirim (4/5 ★)'),
             findsOneWidget,
           );
         },

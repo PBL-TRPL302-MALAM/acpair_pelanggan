@@ -378,44 +378,8 @@ class _LocationConfirmationScreenState
                         ],
                       ),
 
-                      // GPS Crosshair Button (Pojok Kanan Atas)
-                      InkWell(
-                        onTap: _isLocatingGps ? null : _detectCurrentLocation,
-                        borderRadius: BorderRadius.circular(50),
-                        child: Tooltip(
-                          message: 'Deteksi Lokasi GPS Saat Ini',
-                          child: Container(
-                            width: 44,
-                            height: 44,
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFE0F2FE),
-                              shape: BoxShape.circle,
-                              border: Border.all(
-                                color: const Color(0xFFBAE6FD),
-                              ),
-                            ),
-                            child: Center(
-                              child: _isLocatingGps
-                                  ? const SizedBox(
-                                      width: 18,
-                                      height: 18,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2,
-                                        valueColor:
-                                            AlwaysStoppedAnimation<Color>(
-                                          Color(0xFF0284C7),
-                                        ),
-                                      ),
-                                    )
-                                  : const Icon(
-                                      Icons.gps_fixed_rounded,
-                                      color: Color(0xFF0284C7),
-                                      size: 20,
-                                    ),
-                            ),
-                          ),
-                        ),
-                      ),
+                      // Placeholder penyeimbang agar logo dan judul tetap berada rapi di tengah
+                      const SizedBox(width: 44, height: 44),
                     ],
                   ),
                   const SizedBox(height: 20),
