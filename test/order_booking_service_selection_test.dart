@@ -101,7 +101,8 @@ void main() {
   });
 
   group('Service Selection & Home Grid Limits', () {
-    testWidgets('ServiceGridSection membatasi tampilan maksimal 4 layanan',
+    testWidgets(
+        'ServiceGridSection menampilkan maksimal 4 layanan sejajar dengan label ringkas 1-2 kata',
         (WidgetTester tester) async {
       await tester.pumpWidget(
         MaterialApp(
@@ -113,15 +114,18 @@ void main() {
         ),
       );
 
-      // 4 layanan pertama harus tampil
-      expect(find.text('Cuci AC Standar'), findsOneWidget);
-      expect(find.text('Cek & Perbaikan Kerusakan AC'), findsOneWidget);
-      expect(find.text('Bongkar Pasang AC'), findsOneWidget);
-      expect(find.text('Tambah Freon R32/R410'), findsOneWidget);
+      // 4 layanan pertama harus tampil dengan label singkat
+      expect(find.text('Cuci AC'), findsOneWidget);
+      expect(find.text('Perbaikan AC'), findsOneWidget);
+      expect(find.text('Bongkar Pasang'), findsOneWidget);
+      expect(find.text('Tambah Freon'), findsOneWidget);
 
-      // Layanan ke-5 dan ke-6 tidak boleh tampil di grid Beranda
-      expect(find.text('Perawatan Berkala Korporat'), findsNothing);
-      expect(find.text('Overhaul Cleaning Total'), findsNothing);
+      // Layanan ke-5 dan ke-6 tidak boleh tampil di baris Beranda
+      expect(find.text('Perawatan AC'), findsNothing);
+      expect(find.text('Overhaul AC'), findsNothing);
+
+      // Verifikasi tata letak menggunakan Row
+      expect(find.byType(Row), findsWidgets);
     });
 
     testWidgets(

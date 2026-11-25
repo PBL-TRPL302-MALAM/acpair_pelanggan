@@ -89,7 +89,7 @@ class ServiceGridSection extends StatelessWidget {
 
         const SizedBox(height: 14),
 
-        // Dynamic Body: Loading / Error / Empty / Grid Data
+        // Dynamic Body: Loading / Error / Empty / Row Data
         if (isLoading)
           _buildLoadingState()
         else if (errorMessage != null)
@@ -97,7 +97,7 @@ class ServiceGridSection extends StatelessWidget {
         else if (layananList.isEmpty)
           _buildEmptyState()
         else
-          _buildLayananGrid(),
+          _buildLayananRow(),
       ],
     );
   }
@@ -234,157 +234,87 @@ class ServiceGridSection extends StatelessWidget {
     );
   }
 
-  Widget _buildLayananGrid() {
+  /// Menghasilkan label singkat (1-2 kata) dari nama layanan lengkap
+  static String getShortLabel(String fullName) {
+    final lower = fullName.toLowerCase();
+    if (lower.contains('cuci')) return 'Cuci AC';
+    if (lower.contains('perbaikan') || lower.contains('rusak')) return 'Perbaikan AC';
+    if (lower.contains('bongkar') || lower.contains('pasang')) return 'Bongkar Pasang';
+    if (lower.contains('freon') || lower.contains('isi')) return 'Tambah Freon';
+    if (lower.contains('overhaul')) return 'Overhaul AC';
+    if (lower.contains('perawatan') || lower.contains('maintenance')) return 'Perawatan AC';
+
+    final words = fullName.trim().split(RegExp(r'\s+'));
+    if (words.length <= 2) return fullName.trim();
+    return '${words[0]} ${words[1]}';
+  }
+
+  Widget _buildLayananRow() {
     final displayedList =
-        maxItems > 0 ? layananList.take(maxItems).toList() : layananList;
-    return GridView.builder(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      itemCount: displayedList.length,
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 2,
-        crossAxisSpacing: 12,
-        mainAxisSpacing: 12,
-        mainAxisExtent: 158,
-      ),
-      itemBuilder: (context, index) {
-        final item = displayedList[index];
-        return InkWell(
-          onTap: () => onLayananTap?.call(item),
-          borderRadius: BorderRadius.circular(18),
-          child: Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
-              boxShadow: const [
-                BoxShadow(
-                  color: Color(0x06000000),
-                  blurRadius: 10,
-                  offset: Offset(0, 3),
-                ),
-              ],
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Top Row: Squircle Icon + Optional Duration Pill
-                Row(
-                  children: [
-                    Container(
-                      width: 44,
-                      height: 44,
-                      decoration: BoxDecoration(
-                        color: item.backgroundColor,
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(
-                          color: item.iconColor.withValues(alpha: 0.16),
-                          width: 1,
-                        ),
+        maxItems > 0 ? layananList.take(maxItems).toList() : layananList.take(4).toList();
+
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: displayedList.map((item) {
+        return Expanded(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: InkWell(
+              onTap: () => onLayananTap?.call(item),
+              borderRadius: BorderRadius.circular(16),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  // Kotak Ikon Berlatar Warna Lembut (radius ~16)
+                  Container(
+                    width: 60,
+                    height: 60,
+                    decoration: BoxDecoration(
+                      color: item.backgroundColor,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(
+                        color: item.iconColor.withValues(alpha: 0.15),
+                        width: 1,
                       ),
-                      child: Center(
-                        child: Icon(
-                          item.icon,
-                          color: item.iconColor,
-                          size: 23,
+                      boxShadow: [
+                        BoxShadow(
+                          color: item.iconColor.withValues(alpha: 0.08),
+                          blurRadius: 8,
+                          offset: const Offset(0, 3),
                         ),
+                      ],
+                    ),
+                    child: Center(
+                      child: Icon(
+                        item.icon,
+                        color: item.iconColor,
+                        size: 28,
                       ),
                     ),
-                    const Spacer(),
-                    if (item.estimasiDurasi != null &&
-                        item.estimasiDurasi!.isNotEmpty)
-                      Flexible(
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 7,
-                            vertical: 3,
-                          ),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFF1F5F9),
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: Text(
-                            item.estimasiDurasi!,
-                            style: const TextStyle(
-                              fontSize: 9.5,
-                              fontWeight: FontWeight.w700,
-                              color: Color(0xFF475569),
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-
-                // Service Title
-                Text(
-                  item.nama,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w800,
-                    color: Color(0xFF0F172A),
-                    height: 1.2,
                   ),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
+                  const SizedBox(height: 8),
 
-                if (item.deskripsi.isNotEmpty) ...[
-                  const SizedBox(height: 3),
+                  // Label Singkat (1–2 kata)
                   Text(
-                    item.deskripsi,
+                    getShortLabel(item.nama),
                     style: const TextStyle(
-                      fontSize: 10.5,
-                      color: Color(0xFF64748B),
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.textHeadline,
                       height: 1.25,
                     ),
-                    maxLines: 1,
+                    textAlign: TextAlign.center,
+                    maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                   ),
                 ],
-
-                const Spacer(),
-
-                // Price + Arrow Row
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Flexible(
-                      child: Text(
-                        item.formattedHarga,
-                        style: const TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w800,
-                          color: AppColors.primaryBlue,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                    Container(
-                      width: 24,
-                      height: 24,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFEFF6FF),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: const Icon(
-                        Icons.arrow_forward_rounded,
-                        size: 14,
-                        color: AppColors.primaryBlue,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
+              ),
             ),
           ),
         );
-      },
+      }).toList(),
     );
   }
 }
