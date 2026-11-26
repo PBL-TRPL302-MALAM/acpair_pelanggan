@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/customer_order_model.dart';
 import '../models/layanan_model.dart';
+import '../models/notification_model.dart';
 import '../models/temuan_tambahan_model.dart';
 import '../models/unit_ac_model.dart';
 
@@ -1103,6 +1104,96 @@ class ApiService {
     }
   }
 
+  /// GET /notifications?role=pelanggan&user_id={id}
+  static Future<List<NotificationModel>> getNotifications({
+    String? role,
+    String? userId,
+  }) async {
+    final effectiveRole = role ?? await getUserRole();
+    final effectiveUserId = userId ?? await getUserId();
+
+    if (effectiveUserId == null || effectiveUserId.isEmpty) {
+      return [];
+    }
+
+    final token = await getToken();
+    final uri = Uri.parse('$baseUrl/notifications').replace(
+      queryParameters: {
+        'role': effectiveRole,
+        'user_id': effectiveUserId,
+      },
+    );
+
+    try {
+      final response = await client
+          .get(uri, headers: _defaultHeaders(token: token))
+          .timeout(_timeout);
+
+      final body = _tryDecodeMap(response.body);
+      if (response.statusCode >= 200 &&
+          response.statusCode < 300 &&
+          body != null &&
+          body['success'] == true) {
+        final rawList = body['data'];
+        if (rawList is List) {
+          return rawList
+              .map((item) => NotificationModel.fromJson(
+                  Map<String, dynamic>.from(item as Map)))
+              .toList();
+        }
+      }
+      return [];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  /// Key SharedPreferences untuk melacak notifikasi yang sudah dibaca:
+  /// read_notification_ids_<role>_<userId>
+  static String readNotificationsKey(String role, String userId) =>
+      'read_notification_ids_${role}_$userId';
+
+  /// Mengambil daftar ID notifikasi yang sudah dibaca oleh user saat ini
+  static Future<Set<int>> getReadNotificationIds({
+    String? role,
+    String? userId,
+  }) async {
+    final prefs = await SharedPreferences.getInstance();
+    final effectiveRole = role ?? await getUserRole();
+    final effectiveUserId = userId ?? await getUserId() ?? 'guest';
+    final key = readNotificationsKey(effectiveRole, effectiveUserId);
+    final rawList = prefs.getStringList(key) ?? [];
+    return rawList.map((e) => int.tryParse(e)).whereType<int>().toSet();
+  }
+
+  /// Menandai daftar ID notifikasi sebagai sudah dibaca
+  static Future<void> markNotificationsAsRead(
+    List<int> ids, {
+    String? role,
+    String? userId,
+  }) async {
+    if (ids.isEmpty) return;
+    final prefs = await SharedPreferences.getInstance();
+    final effectiveRole = role ?? await getUserRole();
+    final effectiveUserId = userId ?? await getUserId() ?? 'guest';
+    final key = readNotificationsKey(effectiveRole, effectiveUserId);
+    final existing = (prefs.getStringList(key) ?? []).toSet();
+    for (final id in ids) {
+      existing.add(id.toString());
+    }
+    await prefs.setStringList(key, existing.toList());
+  }
+
+  /// Menghitung jumlah notifikasi yang belum dibaca
+  static Future<int> getUnreadNotificationCount(
+    List<NotificationModel> notifications, {
+    String? role,
+    String? userId,
+  }) async {
+    final readIds = await getReadNotificationIds(role: role, userId: userId);
+    return notifications.where((n) => !readIds.contains(n.id)).length;
+  }
+
   // --- SharedPreferences Session & Location Helpers ---
 
   static Future<void> saveSession({
@@ -1111,6 +1202,7 @@ class ApiService {
     required String nama,
     required String noTelepon,
     String? fotoProfil,
+    String? role,
   }) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_keyToken, token);
@@ -1118,9 +1210,16 @@ class ApiService {
     await prefs.setString('id', id);
     await prefs.setString(_keyUserNama, nama);
     await prefs.setString(_keyUserNoTelepon, noTelepon);
+    await prefs.setString('role', role ?? 'pelanggan');
     if (fotoProfil != null) {
       await prefs.setString(_keyUserFotoProfil, fotoProfil);
     }
+  }
+
+  static Future<String> getUserRole() async {
+    final prefs = await SharedPreferences.getInstance();
+    final role = prefs.getString('role') ?? prefs.getString('user_role');
+    return (role != null && role.trim().isNotEmpty) ? role.trim() : 'pelanggan';
   }
 
   /// Mengecek apakah sesi login (`token` serta `user_id` / `id`) tersedia dan tidak kosong.

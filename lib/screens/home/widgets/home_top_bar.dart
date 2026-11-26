@@ -10,6 +10,7 @@ class HomeTopBar extends StatelessWidget {
   final String? fotoProfil;
   final String avatarAsset;
   final Color? backgroundColor;
+  final int notificationCount;
 
   const HomeTopBar({
     super.key,
@@ -20,6 +21,7 @@ class HomeTopBar extends StatelessWidget {
     this.fotoProfil,
     this.avatarAsset = 'icon/customer_avatar.jpg',
     this.backgroundColor,
+    this.notificationCount = 0,
   });
 
   String _getInitial(String? name) {
@@ -117,7 +119,7 @@ class HomeTopBar extends StatelessWidget {
 
         const Spacer(),
 
-        // Notification Bell Icon with Red Dot Badge
+        // Notification Bell Icon with Number Badge
         InkWell(
           onTap: onNotificationTap,
           borderRadius: BorderRadius.circular(50),
@@ -138,24 +140,46 @@ class HomeTopBar extends StatelessWidget {
             ),
             child: Stack(
               alignment: Alignment.center,
+              clipBehavior: Clip.none,
               children: [
                 const Icon(
                   Icons.notifications_none_rounded,
                   color: Color(0xFF334155),
                   size: 21,
                 ),
-                Positioned(
-                  top: 9,
-                  right: 9,
-                  child: Container(
-                    width: 7.5,
-                    height: 7.5,
-                    decoration: const BoxDecoration(
-                      color: Color(0xFFEF4444),
-                      shape: BoxShape.circle,
+                if (notificationCount > 0)
+                  Positioned(
+                    top: 5,
+                    right: 5,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                      constraints: const BoxConstraints(minWidth: 15, minHeight: 15),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFEF4444),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: Colors.white, width: 1.5),
+                        boxShadow: const [
+                          BoxShadow(
+                            color: Color(0x26EF4444),
+                            blurRadius: 4,
+                            offset: Offset(0, 1),
+                          ),
+                        ],
+                      ),
+                      child: Center(
+                        child: Text(
+                          notificationCount > 99 ? '99+' : '$notificationCount',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 8.5,
+                            fontWeight: FontWeight.w800,
+                            height: 1,
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
+                      ),
                     ),
                   ),
-                ),
               ],
             ),
           ),

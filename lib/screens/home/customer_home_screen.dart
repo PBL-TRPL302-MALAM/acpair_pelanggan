@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../data/order_manager.dart';
 import '../../models/layanan_model.dart';
+import '../../models/notification_model.dart';
 import '../../services/api_service.dart';
 import '../../theme/app_colors.dart';
 import '../activity/customer_activity_screen.dart';
@@ -12,6 +13,7 @@ import 'widgets/home_hero_banner.dart';
 import 'widgets/home_search_bar.dart';
 import 'widgets/home_top_bar.dart';
 import 'widgets/maintenance_tips_section.dart';
+import 'widgets/notifications_sheet.dart';
 import 'widgets/service_grid_section.dart';
 
 class CustomerHomeScreen extends StatefulWidget {
@@ -42,6 +44,9 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
   bool _isLoadingLayanan = true;
   String? _layananError;
   String _searchQuery = '';
+  List<NotificationModel> _notifications = [];
+  int _unreadNotificationCount = 0;
+  bool _isLoadingNotifications = false;
 
   @override
   void initState() {
@@ -52,6 +57,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
     _scrollController.addListener(_onScroll);
     _loadCustomerName();
     _fetchLayanan();
+    _fetchNotifications();
   }
 
   Future<void> _loadCustomerName() async {
@@ -103,7 +109,64 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
     await Future.wait([
       _loadCustomerName(),
       _fetchLayanan(),
+      _fetchNotifications(),
     ]);
+  }
+
+  Future<void> _fetchNotifications() async {
+    if (mounted) {
+      setState(() => _isLoadingNotifications = true);
+    }
+    try {
+      final items = await ApiService.getNotifications();
+      final unreadCount =
+          await ApiService.getUnreadNotificationCount(items);
+      if (!mounted) return;
+      setState(() {
+        _notifications = items;
+        _unreadNotificationCount = unreadCount;
+        _isLoadingNotifications = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _isLoadingNotifications = false);
+    }
+  }
+
+  Future<void> _markAllNotificationsAsRead() async {
+    final ids = _notifications.map((n) => n.id).toList();
+    if (ids.isNotEmpty) {
+      await ApiService.markNotificationsAsRead(ids);
+    }
+    if (mounted) {
+      setState(() {
+        _unreadNotificationCount = 0;
+      });
+    }
+  }
+
+  void _showNotificationsSheet() {
+    _markAllNotificationsAsRead();
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => NotificationsSheet(
+        notifications: _notifications,
+        isLoading: _isLoadingNotifications,
+        onRefresh: () async {
+          await _fetchNotifications();
+          await _markAllNotificationsAsRead();
+        },
+        onMarkAllAsRead: _markAllNotificationsAsRead,
+        onNotificationTap: (notif) {
+          Navigator.of(ctx).pop();
+          if (notif.orderId != null && notif.orderId! > 0) {
+            _navigateToTracking();
+          }
+        },
+      ),
+    );
   }
 
   List<LayananModel> get _filteredLayanan {
@@ -321,8 +384,8 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
                     scrollProgress: _scrollProgress,
                     customerName: _customerName,
                     fotoProfil: _fotoProfil,
-                    onNotificationTap: () =>
-                        _showFeedback('Tidak ada notifikasi baru.'),
+                    notificationCount: _unreadNotificationCount,
+                    onNotificationTap: _showNotificationsSheet,
                     onProfileTap: () {
                       if (widget.onOpenProfile != null) {
                         widget.onOpenProfile!();
