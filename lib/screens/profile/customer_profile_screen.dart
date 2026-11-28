@@ -75,7 +75,7 @@ class CustomerProfileScreenState extends State<CustomerProfileScreen> {
       final user = await ApiService.getUserData();
       final loc = await ApiService.getSavedLocationData();
 
-      userId = (user['id'] ?? '').trim();
+      userId = (user['id'] ?? await ApiService.getUserId() ?? '').trim();
       final nama = (user['nama'] ?? '').trim();
       final noTelepon = (user['no_telepon'] ?? '').trim();
       final fotoProfil = (user['foto_profil'] ?? '').trim();
@@ -125,10 +125,31 @@ class CustomerProfileScreenState extends State<CustomerProfileScreen> {
             final noTelepon = (data['no_telepon'] ?? '').toString().trim();
             final fotoProfil =
                 (data['foto_profil'] ?? '').toString().trim();
-            final alamatDetail =
+            final rawAlamat =
                 (data['alamat_detail'] ?? '').toString().trim();
-            final lokasiLat = data['lokasi_lat'] as double?;
-            final lokasiLng = data['lokasi_lng'] as double?;
+            final rawLat = data['lokasi_lat'];
+            final rawLng = data['lokasi_lng'];
+            final apiLat = rawLat is num
+                ? rawLat.toDouble()
+                : (rawLat != null ? double.tryParse(rawLat.toString()) : null);
+            final apiLng = rawLng is num
+                ? rawLng.toDouble()
+                : (rawLng != null ? double.tryParse(rawLng.toString()) : null);
+
+            final effectiveAlamat = rawAlamat.isNotEmpty
+                ? rawAlamat
+                : _profile.alamatDetail;
+            final effectiveLat = apiLat ?? _profile.lokasiLat;
+            final effectiveLng = apiLng ?? _profile.lokasiLng;
+
+            if (rawAlamat.isNotEmpty) {
+              ApiService.saveLocationData(
+                alamat: rawAlamat,
+                lat: apiLat,
+                lng: apiLng,
+              );
+            }
+
             final apiUnitCount = (data['total_unit_ac'] as int?) ?? 0;
             final totalUnitAc = fetchedUnits.isNotEmpty
                 ? fetchedUnits.length
@@ -142,16 +163,16 @@ class CustomerProfileScreenState extends State<CustomerProfileScreen> {
               phoneNumber:
                   noTelepon.isNotEmpty ? noTelepon : _profile.phoneNumber,
               fotoProfil: fotoProfil.isNotEmpty ? fotoProfil : _profile.fotoProfil,
-              alamatDetail: alamatDetail,
-              lokasiLat: lokasiLat,
-              lokasiLng: lokasiLng,
+              alamatDetail: effectiveAlamat,
+              lokasiLat: effectiveLat,
+              lokasiLng: effectiveLng,
               registeredUnitsCount: totalUnitAc,
               completedServicesCount: totalServisSelesai,
             );
             _addresses = _buildAddressList(
-              alamatDetail: alamatDetail,
-              lat: lokasiLat,
-              lng: lokasiLng,
+              alamatDetail: effectiveAlamat,
+              lat: effectiveLat,
+              lng: effectiveLng,
             );
           } else if (fetchedUnits.isNotEmpty) {
             _profile = _profile.copyWith(

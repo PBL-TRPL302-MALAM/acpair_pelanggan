@@ -155,7 +155,7 @@ class InvoiceHistorySheet extends StatelessWidget {
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
                   content: Text(
-                    'Kuitansi ${item.invoiceNumber} berhasil diunduh ke folder Dokumen!',
+                    'Fitur unduh kuitansi PDF (${item.invoiceNumber}) sedang disiapkan.',
                   ),
                   behavior: SnackBarBehavior.floating,
                   duration: const Duration(seconds: 2),

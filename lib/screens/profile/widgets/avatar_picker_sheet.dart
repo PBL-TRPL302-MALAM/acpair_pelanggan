@@ -80,10 +80,11 @@ class AvatarPickerSheet extends StatelessWidget {
           InkWell(
             onTap: () {
               Navigator.pop(context);
-              onSelectAvatar('icon/customer_avatar.jpg');
               ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(
-                  content: Text('Foto kamera berhasil diunggah sebagai foto profil!'),
+                  content: Text(
+                    'Fitur ubah foto profil dari kamera belum aktif saat ini.',
+                  ),
                   behavior: SnackBarBehavior.floating,
                   duration: Duration(seconds: 2),
                 ),
@@ -113,7 +114,7 @@ class AvatarPickerSheet extends StatelessWidget {
                         ),
                         SizedBox(height: 2),
                         Text(
-                          'Gunakan kamera HP langsung',
+                          'Gunakan kamera HP (Segera Hadir)',
                           style: TextStyle(fontSize: 11, color: Color(0xFF64748B)),
                         ),
                       ],
@@ -131,10 +132,11 @@ class AvatarPickerSheet extends StatelessWidget {
           InkWell(
             onTap: () {
               Navigator.pop(context);
-              onSelectAvatar('icon/customer_avatar.jpg');
               ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(
-                  content: Text('Foto profil galeri berhasil diperbarui!'),
+                  content: Text(
+                    'Fitur ubah foto profil dari galeri belum aktif saat ini.',
+                  ),
                   behavior: SnackBarBehavior.floating,
                   duration: Duration(seconds: 2),
                 ),
@@ -164,7 +166,7 @@ class AvatarPickerSheet extends StatelessWidget {
                         ),
                         SizedBox(height: 2),
                         Text(
-                          'Pilih foto dari penyimpanan perangkat',
+                          'Pilih foto dari penyimpanan perangkat (Segera Hadir)',
                           style: TextStyle(fontSize: 11, color: Color(0xFF64748B)),
                         ),
                       ],

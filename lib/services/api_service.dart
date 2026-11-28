@@ -1304,6 +1304,8 @@ class ApiService {
     await prefs.remove('no_telepon');
     await prefs.remove(_keyUserFotoProfil);
     await prefs.remove('foto_profil');
+    await prefs.remove('role');
+    await prefs.remove('user_role');
     await prefs.remove(_keySavedLat);
     await prefs.remove(_keySavedLng);
     await prefs.remove(_keySavedAlamat);
