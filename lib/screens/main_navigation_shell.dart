@@ -18,6 +18,8 @@ class MainNavigationShell extends StatefulWidget {
 
 class _MainNavigationShellState extends State<MainNavigationShell> {
   late int _currentIndex;
+  final GlobalKey<CustomerHomeScreenState> _homeKey =
+      GlobalKey<CustomerHomeScreenState>();
   final GlobalKey<CustomerActivityScreenState> _activityKey =
       GlobalKey<CustomerActivityScreenState>();
   final GlobalKey<CustomerProfileScreenState> _profileKey =
@@ -31,7 +33,9 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
 
   void _selectTab(int index) {
     setState(() => _currentIndex = index);
-    if (index == 1) {
+    if (index == 0) {
+      _homeKey.currentState?.refreshProfileHeader();
+    } else if (index == 1) {
       _activityKey.currentState?.refreshOrders();
     } else if (index == 2) {
       _profileKey.currentState?.refreshProfile();
@@ -46,6 +50,7 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
         index: _currentIndex,
         children: [
           CustomerHomeScreen(
+            key: _homeKey,
             onOpenActiveOrderTracking: () => _selectTab(1),
             onOpenProfile: () => _selectTab(2),
           ),
@@ -57,6 +62,10 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
           CustomerProfileScreen(
             key: _profileKey,
             onNavigateToActivity: () => _selectTab(1),
+            onProfileUpdated: () {
+              _homeKey.currentState?.refreshProfileHeader();
+              _activityKey.currentState?.refreshProfileHeader();
+            },
           ),
         ],
       ),

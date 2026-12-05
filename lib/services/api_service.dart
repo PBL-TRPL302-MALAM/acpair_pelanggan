@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
+import 'package:http_parser/http_parser.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/customer_order_model.dart';
 import '../models/layanan_model.dart';
@@ -43,6 +44,85 @@ class ApiService {
       'Accept': 'application/json',
       if (token != null && token.isNotEmpty) 'Authorization': 'Bearer $token',
     };
+  }
+
+  /// Menormalisasi nilai/URL foto profil agar selalu mengarah ke endpoint
+  /// pembacaan foto profil Laravel sesuai host platform aktif.
+  static String? resolveProfilePhotoUrl(dynamic rawFoto, {String? userId}) {
+    if (rawFoto == null) return null;
+    final trimmed = rawFoto.toString().trim();
+    if (trimmed.isEmpty || trimmed.toLowerCase() == 'null') return null;
+
+    final apiOrigin = baseUrl.replaceFirst(RegExp(r'/api/?$'), '');
+    final originUri = Uri.tryParse(apiOrigin);
+
+    if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+      final parsed = Uri.tryParse(trimmed);
+      if (parsed != null &&
+          originUri != null &&
+          (parsed.host == '127.0.0.1' ||
+              parsed.host == 'localhost' ||
+              parsed.host == '10.0.2.2')) {
+        return Uri(
+          scheme: originUri.scheme,
+          host: originUri.host,
+          port: originUri.hasPort ? originUri.port : null,
+          path: parsed.path,
+          query: parsed.hasQuery ? parsed.query : null,
+        ).toString();
+      }
+      return trimmed;
+    }
+
+    if (trimmed.startsWith('/')) {
+      return '$apiOrigin$trimmed';
+    }
+
+    final cleanUserId = (userId ?? '').trim();
+    if (cleanUserId.isNotEmpty) {
+      final fileName = trimmed.replaceAll('\\', '/').split('/').last;
+      return '$baseUrl/pelanggan/$cleanUserId/foto-profil?v=${Uri.encodeComponent(fileName)}';
+    }
+
+    return trimmed;
+  }
+
+  static String _inferImageExtension({
+    required Uint8List bytes,
+    String? fileName,
+    String? mimeType,
+  }) {
+    if (bytes.length >= 4 &&
+        bytes[0] == 0x89 &&
+        bytes[1] == 0x50 &&
+        bytes[2] == 0x4E &&
+        bytes[3] == 0x47) {
+      return 'png';
+    }
+    if (bytes.length >= 12 &&
+        bytes[0] == 0x52 &&
+        bytes[1] == 0x49 &&
+        bytes[2] == 0x46 &&
+        bytes[3] == 0x46 &&
+        bytes[8] == 0x57 &&
+        bytes[9] == 0x45 &&
+        bytes[10] == 0x42 &&
+        bytes[11] == 0x50) {
+      return 'webp';
+    }
+    if (bytes.length >= 2 && bytes[0] == 0xFF && bytes[1] == 0xD8) {
+      return 'jpg';
+    }
+
+    final lowerMime = (mimeType ?? '').toLowerCase();
+    if (lowerMime.contains('png')) return 'png';
+    if (lowerMime.contains('webp')) return 'webp';
+    if (lowerMime.contains('jpeg') || lowerMime.contains('jpg')) return 'jpg';
+
+    final lowerName = (fileName ?? '').toLowerCase();
+    if (lowerName.endsWith('.png')) return 'png';
+    if (lowerName.endsWith('.webp')) return 'webp';
+    return 'jpg';
   }
 
   /// Normalisasi nomor telepon ke format standar Indonesia (08xxxxxxxxxx)
@@ -206,7 +286,10 @@ class ApiService {
         final String userPhone =
             (userMap['no_telepon'] ?? userMap['phone'] ?? normalizedPhone)
                 .toString();
-        final String? userFoto = userMap['foto_profil']?.toString();
+        final String? userFoto = resolveProfilePhotoUrl(
+          userMap['foto_profil_url'] ?? userMap['foto_profil'],
+          userId: userId,
+        );
 
         await saveSession(
           token: token,
@@ -378,14 +461,20 @@ class ApiService {
         final Map<String, dynamic>? statsMap =
             rawStats is Map<String, dynamic> ? rawStats : null;
 
+        final String resolvedUserId = (userMap['id'] ?? cleanId).toString();
         final String nama =
             (userMap['nama'] ?? dataMap['nama'] ?? '').toString().trim();
         final String noTelepon =
             (userMap['no_telepon'] ?? dataMap['no_telepon'] ?? '')
                 .toString()
                 .trim();
-        final String? fotoProfil =
-            (userMap['foto_profil'] ?? dataMap['foto_profil'])?.toString();
+        final String? fotoProfil = resolveProfilePhotoUrl(
+          userMap['foto_profil_url'] ??
+              dataMap['foto_profil_url'] ??
+              userMap['foto_profil'] ??
+              dataMap['foto_profil'],
+          userId: resolvedUserId,
+        );
         final String alamatDetail =
             (userMap['alamat_detail'] ?? dataMap['alamat_detail'] ?? '')
                 .toString()
@@ -416,8 +505,9 @@ class ApiService {
         if (noTelepon.isNotEmpty) {
           await prefs.setString(_keyUserNoTelepon, noTelepon);
         }
-        if (fotoProfil != null) {
+        if (fotoProfil != null && fotoProfil.isNotEmpty) {
           await prefs.setString(_keyUserFotoProfil, fotoProfil);
+          await prefs.setString('foto_profil', fotoProfil);
         }
         await saveLocationData(
           alamat: alamatDetail.isNotEmpty ? alamatDetail : null,
@@ -428,7 +518,7 @@ class ApiService {
         return {
           'success': true,
           'data': {
-            'id': (userMap['id'] ?? cleanId).toString(),
+            'id': resolvedUserId,
             'nama': nama,
             'no_telepon': noTelepon,
             'foto_profil': fotoProfil,
@@ -557,6 +647,130 @@ class ApiService {
       return {
         'success': false,
         'message': 'Tidak dapat terhubung ke server untuk menyimpan perubahan.',
+      };
+    }
+  }
+
+  /// POST /pelanggan/{id}/foto-profil
+  static Future<Map<String, dynamic>> uploadPelangganFotoProfil({
+    required String id,
+    required Uint8List bytes,
+    String fileName = 'foto_profil.jpg',
+    String? mimeType,
+  }) async {
+    final cleanId = id.trim();
+    if (cleanId.isEmpty) {
+      return {
+        'success': false,
+        'message': 'ID pelanggan tidak ditemukan. Silakan login kembali.',
+      };
+    }
+
+    if (bytes.isEmpty) {
+      return {
+        'success': false,
+        'message': 'File foto kosong atau tidak dapat dibaca.',
+      };
+    }
+
+    if (bytes.length > 5 * 1024 * 1024) {
+      return {
+        'success': false,
+        'message': 'Ukuran foto profil maksimal 5 MB.',
+      };
+    }
+
+    final uri = Uri.parse('$baseUrl/pelanggan/$cleanId/foto-profil');
+    final token = await getToken();
+
+    final detectedExt = _inferImageExtension(
+      bytes: bytes,
+      fileName: fileName,
+      mimeType: mimeType,
+    );
+    final mediaSubtype = detectedExt == 'jpg' ? 'jpeg' : detectedExt;
+    final cleanedName = fileName.trim().replaceAll(
+      RegExp(r'[^a-zA-Z0-9._-]'),
+      '_',
+    );
+    final baseWithoutExt = cleanedName.isEmpty
+        ? 'foto_profil'
+        : cleanedName.replaceFirst(RegExp(r'\.[a-zA-Z0-9]+$'), '');
+    final safeFileName =
+        '${baseWithoutExt.isEmpty ? 'foto_profil' : baseWithoutExt}.$detectedExt';
+
+    try {
+      final request = http.MultipartRequest('POST', uri)
+        ..headers['Accept'] = 'application/json';
+      if (token != null && token.isNotEmpty) {
+        request.headers['Authorization'] = 'Bearer $token';
+      }
+
+      request.files.add(
+        http.MultipartFile.fromBytes(
+          'foto_profil',
+          bytes,
+          filename: safeFileName,
+          contentType: MediaType('image', mediaSubtype),
+        ),
+      );
+
+      final streamedResponse = await client.send(request).timeout(_timeout);
+      final response = await http.Response.fromStream(streamedResponse);
+      final body = _tryDecodeMap(response.body);
+      final isSuccess =
+          response.statusCode >= 200 &&
+          response.statusCode < 300 &&
+          (body != null && body['success'] != false);
+
+      if (isSuccess) {
+        final dynamic rawData = body['data'];
+        final Map<String, dynamic> dataMap =
+            rawData is Map<String, dynamic> ? rawData : body;
+
+        final rawFoto =
+            dataMap['foto_profil_url'] ??
+            dataMap['foto_profil'] ??
+            dataMap['foto_profil_path'] ??
+            body['foto_profil_url'] ??
+            body['foto_profil'];
+
+        final String resolvedUrl =
+            resolveProfilePhotoUrl(rawFoto, userId: cleanId) ??
+            '$baseUrl/pelanggan/$cleanId/foto-profil?v=${DateTime.now().millisecondsSinceEpoch}';
+
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString(_keyUserFotoProfil, resolvedUrl);
+        await prefs.setString('foto_profil', resolvedUrl);
+
+        return {
+          'success': true,
+          'message': (body['message'] ?? 'Foto profil berhasil diperbarui!')
+              .toString(),
+          'foto_profil': resolvedUrl,
+          'data': {
+            ...dataMap,
+            'foto_profil': resolvedUrl,
+          },
+        };
+      }
+
+      return {
+        'success': false,
+        'message': _extractErrorMessage(
+          body,
+          'Gagal mengunggah foto profil (HTTP ${response.statusCode}).',
+        ),
+      };
+    } on TimeoutException {
+      return {
+        'success': false,
+        'message': 'Koneksi ke server timeout saat mengunggah foto profil.',
+      };
+    } catch (_) {
+      return {
+        'success': false,
+        'message': 'Tidak dapat terhubung ke server saat mengunggah foto profil.',
       };
     }
   }
@@ -749,6 +963,7 @@ class ApiService {
         return {
           'success': true,
           'message': (body?['message'] ?? 'Pesanan berhasil dibuat').toString(),
+          'broadcast': body?['broadcast'],
           'data': order,
         };
       }
@@ -1211,8 +1426,9 @@ class ApiService {
     await prefs.setString(_keyUserNama, nama);
     await prefs.setString(_keyUserNoTelepon, noTelepon);
     await prefs.setString('role', role ?? 'pelanggan');
-    if (fotoProfil != null) {
-      await prefs.setString(_keyUserFotoProfil, fotoProfil);
+    if (fotoProfil != null && fotoProfil.trim().isNotEmpty) {
+      await prefs.setString(_keyUserFotoProfil, fotoProfil.trim());
+      await prefs.setString('foto_profil', fotoProfil.trim());
     }
   }
 
@@ -1282,13 +1498,16 @@ class ApiService {
   static Future<Map<String, String?>> getUserData() async {
     final prefs = await SharedPreferences.getInstance();
     final rawId = prefs.get(_keyUserId) ?? prefs.get('id');
+    final userIdStr = rawId?.toString();
+    final rawFoto =
+        prefs.getString(_keyUserFotoProfil) ?? prefs.getString('foto_profil');
     return {
       'token': prefs.getString(_keyToken),
-      'id': rawId?.toString(),
+      'id': userIdStr,
       'nama': prefs.getString(_keyUserNama) ?? prefs.getString('nama'),
       'no_telepon':
           prefs.getString(_keyUserNoTelepon) ?? prefs.getString('no_telepon'),
-      'foto_profil': prefs.getString(_keyUserFotoProfil) ?? prefs.getString('foto_profil'),
+      'foto_profil': resolveProfilePhotoUrl(rawFoto, userId: userIdStr),
       'saved_alamat': prefs.getString(_keySavedAlamat),
     };
   }

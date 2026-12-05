@@ -23,6 +23,15 @@ class CustomerOrderModel {
   final bool isRated;
   final int? ratingSkor;
   final String? ratingUlasan;
+  final String? jenisAc;
+  final String? merek;
+  final String? kapasitasPk;
+  final int? jumlahTeknisiSiaga;
+  final double? jarakTerdekatKm;
+  final String? estimasiEta;
+  final double? radiusBroadcastKm;
+  final String? statusPencarian;
+  final String? teknisiTerdekatNama;
 
   const CustomerOrderModel({
     required this.id,
@@ -47,6 +56,15 @@ class CustomerOrderModel {
     this.isRated = false,
     this.ratingSkor,
     this.ratingUlasan,
+    this.jenisAc,
+    this.merek,
+    this.kapasitasPk,
+    this.jumlahTeknisiSiaga,
+    this.jarakTerdekatKm,
+    this.estimasiEta,
+    this.radiusBroadcastKm,
+    this.statusPencarian,
+    this.teknisiTerdekatNama,
   });
 
   factory CustomerOrderModel.fromJson(Map<String, dynamic> json) {
@@ -76,10 +94,93 @@ class CustomerOrderModel {
     final rawStatusBayar =
         (json['status_pembayaran'] ?? json['payment_status'])?.toString().trim();
     final rawTrxId = json['transaction_id']?.toString().trim();
-    final rawSkor = parseNullableInt(json['rating_skor'] ?? json['skor']);
-    final rawRated = json['sudah_rating'] == true ||
+    final Map<String, dynamic>? ratingMap =
+        json['rating'] is Map<String, dynamic>
+            ? json['rating'] as Map<String, dynamic>
+            : (json['rating'] is Map
+                ? Map<String, dynamic>.from(json['rating'] as Map)
+                : null);
+    final rawSkor = parseNullableInt(
+      json['rating_skor'] ?? json['skor'] ?? ratingMap?['skor'],
+    );
+    final rawRated = json['sudah_dinilai'] == true ||
+        json['sudah_rating'] == true ||
         json['is_rated'] == true ||
         rawSkor != null;
+    final rawUlasan = (json['ulasan'] ?? ratingMap?['ulasan'])?.toString();
+    final rawJenisAc = json['jenis_ac']?.toString().trim();
+    final rawMerek = json['merek']?.toString().trim();
+    final rawKapasitasPk = json['kapasitas_pk']?.toString().trim();
+    final parsedBiayaUtama = parseDouble(
+      json['biaya_utama'] ?? json['harga_layanan'],
+    );
+    final parsedBiayaFinal = parseDouble(
+      json['biaya_final'] ?? json['estimasi_biaya'] ?? json['biaya_utama'] ?? json['harga_layanan'],
+    );
+
+    double? parseNullableDouble(dynamic v) {
+      if (v == null) return null;
+      double? parsed;
+      if (v is num) {
+        parsed = v.toDouble();
+      } else {
+        parsed = double.tryParse(v.toString().replaceAll(',', '').trim());
+      }
+      if (parsed == null || parsed.isNaN || parsed.isInfinite) return null;
+      return parsed;
+    }
+
+    final Map<String, dynamic>? broadcastMap =
+        json['broadcast_info'] is Map<String, dynamic>
+            ? json['broadcast_info'] as Map<String, dynamic>
+            : (json['broadcast_info'] is Map
+                ? Map<String, dynamic>.from(json['broadcast_info'] as Map)
+                : null);
+
+    final dynamic rawNearestList =
+        json['teknisi_terdekat'] ?? broadcastMap?['teknisi_terdekat'];
+    Map<String, dynamic>? firstNearestMap;
+    if (rawNearestList is List && rawNearestList.isNotEmpty) {
+      final first = rawNearestList.first;
+      if (first is Map<String, dynamic>) {
+        firstNearestMap = first;
+      } else if (first is Map) {
+        firstNearestMap = Map<String, dynamic>.from(first);
+      }
+    } else if (rawNearestList is Map<String, dynamic>) {
+      firstNearestMap = rawNearestList;
+    } else if (rawNearestList is Map) {
+      firstNearestMap = Map<String, dynamic>.from(rawNearestList);
+    }
+
+    final parsedSiaga = parseNullableInt(
+      json['jumlah_teknisi_siaga'] ?? broadcastMap?['jumlah_teknisi_siaga'],
+    );
+    final rawJarakTerdekat = parseNullableDouble(
+      json['jarak_terdekat_km'] ??
+          broadcastMap?['jarak_terdekat_km'] ??
+          json['jarak_km'] ??
+          firstNearestMap?['jarak_km'],
+    );
+    final parsedJarakTerdekat =
+        (rawJarakTerdekat != null && rawJarakTerdekat >= 0)
+            ? rawJarakTerdekat
+            : null;
+    final rawEta = (json['estimasi_eta'] ??
+            broadcastMap?['estimasi_eta'] ??
+            firstNearestMap?['estimasi_eta'])
+        ?.toString()
+        .trim();
+    final rawRadiusKm = parseNullableDouble(
+      json['radius_broadcast_km'] ?? broadcastMap?['radius_km'],
+    );
+    final parsedRadiusKm =
+        (rawRadiusKm != null && rawRadiusKm > 0) ? rawRadiusKm : null;
+    final rawStatusPencarian =
+        (json['status_pencarian'] ?? broadcastMap?['status_pencarian'])
+            ?.toString()
+            .trim();
+    final rawNearestName = firstNearestMap?['nama']?.toString().trim();
 
     return CustomerOrderModel(
       id: parseInt(json['id']),
@@ -100,9 +201,9 @@ class CustomerOrderModel {
       status: (json['status'] ?? 'menunggu_teknisi').toString().trim(),
       metodePembayaran:
           (rawMetode != null && rawMetode.isNotEmpty) ? rawMetode : null,
-      biayaUtama: parseDouble(json['biaya_utama']),
+      biayaUtama: parsedBiayaUtama,
       biayaTambahanTotal: parseDouble(json['biaya_tambahan_total']),
-      biayaFinal: parseDouble(json['biaya_final']),
+      biayaFinal: parsedBiayaFinal,
       createdAt: json['created_at']?.toString(),
       statusPembayaran:
           (rawStatusBayar != null && rawStatusBayar.isNotEmpty)
@@ -112,7 +213,25 @@ class CustomerOrderModel {
           (rawTrxId != null && rawTrxId.isNotEmpty) ? rawTrxId : null,
       isRated: rawRated,
       ratingSkor: rawSkor,
-      ratingUlasan: json['ulasan']?.toString(),
+      ratingUlasan: rawUlasan,
+      jenisAc:
+          (rawJenisAc != null && rawJenisAc.isNotEmpty) ? rawJenisAc : null,
+      merek: (rawMerek != null && rawMerek.isNotEmpty) ? rawMerek : null,
+      kapasitasPk: (rawKapasitasPk != null && rawKapasitasPk.isNotEmpty)
+          ? rawKapasitasPk
+          : null,
+      jumlahTeknisiSiaga: parsedSiaga,
+      jarakTerdekatKm: parsedJarakTerdekat,
+      estimasiEta: (rawEta != null && rawEta.isNotEmpty) ? rawEta : null,
+      radiusBroadcastKm: parsedRadiusKm,
+      statusPencarian:
+          (rawStatusPencarian != null && rawStatusPencarian.isNotEmpty)
+              ? rawStatusPencarian
+              : null,
+      teknisiTerdekatNama:
+          (rawNearestName != null && rawNearestName.isNotEmpty)
+              ? rawNearestName
+              : null,
     );
   }
 
@@ -163,13 +282,72 @@ class CustomerOrderModel {
       isRated: isRated ?? this.isRated,
       ratingSkor: ratingSkor ?? this.ratingSkor,
       ratingUlasan: ratingUlasan ?? this.ratingUlasan,
+      jenisAc: jenisAc,
+      merek: merek,
+      kapasitasPk: kapasitasPk,
+      jumlahTeknisiSiaga: jumlahTeknisiSiaga,
+      jarakTerdekatKm: jarakTerdekatKm,
+      estimasiEta: estimasiEta,
+      radiusBroadcastKm: radiusBroadcastKm,
+      statusPencarian: statusPencarian,
+      teknisiTerdekatNama: teknisiTerdekatNama,
     );
   }
 
+  String get waitingBroadcastSubtitle {
+    if (namaTeknisi != null && namaTeknisi!.isNotEmpty) {
+      return 'Teknisi: $namaTeknisi';
+    }
+    if (normalizedStatus == 'menunggu_teknisi') {
+      if (jumlahTeknisiSiaga != null && jumlahTeknisiSiaga! > 0) {
+        if (jarakTerdekatKm != null) {
+          final etaPart =
+              (estimasiEta != null && estimasiEta!.isNotEmpty)
+                  ? ', $estimasiEta'
+                  : '';
+          return 'Mencari teknisi terdekat • $jumlahTeknisiSiaga siaga (terdekat ${jarakTerdekatKm!.toStringAsFixed(1)} km$etaPart)';
+        }
+        return 'Menyebarkan pesanan ke $jumlahTeknisiSiaga teknisi online terdekat';
+      }
+      if (statusPencarian != null && statusPencarian!.isNotEmpty) {
+        return statusPencarian!;
+      }
+      final r = (radiusBroadcastKm ?? 10).toStringAsFixed(0);
+      return 'Mencari teknisi online terdekat (radius $r km)';
+    }
+    return 'Menunggu teknisi menerima pesanan';
+  }
+
+  String get waitingBroadcastDetailText {
+    if (namaTeknisi != null && namaTeknisi!.isNotEmpty) {
+      return namaTeknisi!;
+    }
+    if (normalizedStatus == 'menunggu_teknisi') {
+      final base = (statusPencarian != null && statusPencarian!.isNotEmpty)
+          ? statusPencarian!
+          : waitingBroadcastSubtitle;
+      if (teknisiTerdekatNama != null &&
+          teknisiTerdekatNama!.isNotEmpty &&
+          !base.contains(teknisiTerdekatNama!)) {
+        return '$base (Terdekat: $teknisiTerdekatNama)';
+      }
+      return base;
+    }
+    return waitingBroadcastSubtitle;
+  }
+
+  String get unitAcLabel =>
+      [jenisAc, merek, kapasitasPk]
+          .whereType<String>()
+          .where((s) => s.isNotEmpty)
+          .join(' • ');
+
   String get orderCode => '#ORD-$id';
 
-  bool get isCompleted => status == 'selesai';
-  bool get isCancelled => status == 'dibatalkan';
+  String get normalizedStatus => status.trim().toLowerCase();
+
+  bool get isCompleted => normalizedStatus == 'selesai';
+  bool get isCancelled => normalizedStatus == 'dibatalkan';
   bool get isHistory => isCompleted || isCancelled;
   bool get isActive => !isHistory;
 
@@ -179,7 +357,7 @@ class CustomerOrderModel {
   }
 
   String get statusDisplayLabel {
-    switch (status) {
+    switch (normalizedStatus) {
       case 'menunggu_teknisi':
         return 'Menunggu Teknisi';
       case 'diterima':
@@ -198,7 +376,7 @@ class CustomerOrderModel {
   }
 
   Color get statusBadgeBg {
-    switch (status) {
+    switch (normalizedStatus) {
       case 'menunggu_teknisi':
         return const Color(0xFFFEF3C7);
       case 'diterima':
@@ -216,7 +394,7 @@ class CustomerOrderModel {
   }
 
   Color get statusBadgeText {
-    switch (status) {
+    switch (normalizedStatus) {
       case 'menunggu_teknisi':
         return const Color(0xFFB45309);
       case 'diterima':

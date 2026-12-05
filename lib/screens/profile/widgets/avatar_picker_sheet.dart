@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 
 class AvatarPickerSheet extends StatelessWidget {
-  final ValueChanged<String> onSelectAvatar;
+  final ValueChanged<String>? onSelectAvatar;
+  final ValueChanged<ImageSource>? onPickImageSource;
 
   const AvatarPickerSheet({
     super.key,
-    required this.onSelectAvatar,
+    this.onSelectAvatar,
+    this.onPickImageSource,
   });
 
   @override
@@ -80,15 +83,7 @@ class AvatarPickerSheet extends StatelessWidget {
           InkWell(
             onTap: () {
               Navigator.pop(context);
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text(
-                    'Fitur ubah foto profil dari kamera belum aktif saat ini.',
-                  ),
-                  behavior: SnackBarBehavior.floating,
-                  duration: Duration(seconds: 2),
-                ),
-              );
+              onPickImageSource?.call(ImageSource.camera);
             },
             borderRadius: BorderRadius.circular(14),
             child: Padding(
@@ -114,7 +109,7 @@ class AvatarPickerSheet extends StatelessWidget {
                         ),
                         SizedBox(height: 2),
                         Text(
-                          'Gunakan kamera HP (Segera Hadir)',
+                          'Gunakan kamera HP',
                           style: TextStyle(fontSize: 11, color: Color(0xFF64748B)),
                         ),
                       ],
@@ -132,15 +127,7 @@ class AvatarPickerSheet extends StatelessWidget {
           InkWell(
             onTap: () {
               Navigator.pop(context);
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text(
-                    'Fitur ubah foto profil dari galeri belum aktif saat ini.',
-                  ),
-                  behavior: SnackBarBehavior.floating,
-                  duration: Duration(seconds: 2),
-                ),
-              );
+              onPickImageSource?.call(ImageSource.gallery);
             },
             borderRadius: BorderRadius.circular(14),
             child: Padding(
@@ -166,7 +153,7 @@ class AvatarPickerSheet extends StatelessWidget {
                         ),
                         SizedBox(height: 2),
                         Text(
-                          'Pilih foto dari penyimpanan perangkat (Segera Hadir)',
+                          'Pilih foto dari penyimpanan perangkat',
                           style: TextStyle(fontSize: 11, color: Color(0xFF64748B)),
                         ),
                       ],

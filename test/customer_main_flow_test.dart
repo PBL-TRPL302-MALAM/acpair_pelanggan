@@ -693,4 +693,125 @@ void main() {
       );
     },
   );
+
+  group(
+    '6. Status Pencarian & Penyebaran Teknisi Terdekat (No. 16)',
+    () {
+      testWidgets(
+        'Menampilkan status broadcast teknisi terdekat saat menunggu_teknisi & aman jika data kosong/koordinat belum lengkap',
+        (WidgetTester tester) async {
+          tester.view.physicalSize = const Size(440, 1000);
+          tester.view.devicePixelRatio = 1.0;
+          addTearDown(() {
+            tester.view.resetPhysicalSize();
+            tester.view.resetDevicePixelRatio();
+          });
+
+          SharedPreferences.setMockInitialValues({
+            'token': 'tok-broadcast',
+            'user_id': '30',
+          });
+
+          ApiService.client = MockClient((request) async {
+            if (request.method == 'GET' &&
+                request.url.path.endsWith('/pelanggan/30/orders')) {
+              return http.Response(
+                jsonEncode({
+                  'success': true,
+                  'data': [
+                    {
+                      'id': 101,
+                      'pelanggan_id': 30,
+                      'teknisi_id': null,
+                      'layanan_id': 1,
+                      'nama_layanan': 'Cuci AC Standar',
+                      'lokasi_lat': 1.1189,
+                      'lokasi_lng': 104.0041,
+                      'alamat_detail': 'Komplek Bumi Indah Blok A, Batam',
+                      'jadwal': '2026-12-05 15:00:00',
+                      'status': 'menunggu_teknisi',
+                      'biaya_utama': 75000,
+                      'biaya_tambahan_total': 0,
+                      'biaya_final': 75000,
+                      'broadcast_info': {
+                        'radius_km': 10,
+                        'jumlah_teknisi_siaga': 3,
+                        'jarak_terdekat_km': 1.8,
+                        'estimasi_eta': '±7 mnt',
+                        'status_pencarian':
+                            'Menyebarkan pesanan ke 3 teknisi siaga dalam radius 10 km (terdekat 1.8 km, ±7 mnt).',
+                        'teknisi_terdekat': [
+                          {
+                            'id': 5,
+                            'nama': 'Teknisi Andi',
+                            'jarak_km': 1.8,
+                            'estimasi_eta': '±7 mnt',
+                          },
+                        ],
+                      },
+                    },
+                    {
+                      'id': 102,
+                      'pelanggan_id': 30,
+                      'teknisi_id': null,
+                      'layanan_id': 2,
+                      'nama_layanan': 'Isi Freon R32',
+                      'lokasi_lat': 0,
+                      'lokasi_lng': 0,
+                      'alamat_detail': 'Jl. Tanpa Koordinat, Batam',
+                      'jadwal': '2026-12-05 16:00:00',
+                      'status': 'menunggu_teknisi',
+                      'biaya_utama': 150000,
+                      'biaya_tambahan_total': 0,
+                      'biaya_final': 150000,
+                      'broadcast_info': null,
+                      'teknisi_terdekat': [],
+                    },
+                  ],
+                }),
+                200,
+              );
+            }
+            return http.Response(jsonEncode({'success': true, 'data': []}), 200);
+          });
+
+          await tester.pumpWidget(
+            const MaterialApp(home: CustomerActivityScreen()),
+          );
+          await tester.pumpAndSettle();
+
+          // Order 101: menampilkan info teknisi siaga & jarak terdekat
+          expect(
+            find.text(
+              'Mencari teknisi terdekat • 3 siaga (terdekat 1.8 km, ±7 mnt)',
+            ),
+            findsOneWidget,
+          );
+
+          // Order 102: fallback aman tanpa error saat data broadcast kosong & koordinat (0, 0)
+          expect(
+            find.text('Mencari teknisi online terdekat (radius 10 km)'),
+            findsOneWidget,
+          );
+
+          // Buka detail Order 101 -> menampilkan status pencarian & teknisi terdekat
+          await tester.tap(find.text('#ORD-101'));
+          await tester.pumpAndSettle();
+          expect(
+            find.text(
+              'Menyebarkan pesanan ke 3 teknisi siaga dalam radius 10 km (terdekat 1.8 km, ±7 mnt). (Terdekat: Teknisi Andi)',
+            ),
+            findsOneWidget,
+          );
+          await tester.tap(find.text('Tutup'));
+          await tester.pumpAndSettle();
+
+          // Buka detail Order 102 -> koordinat (0,0) tampil aman sebagai 'Belum tersedia'
+          await tester.tap(find.text('#ORD-102'));
+          await tester.pumpAndSettle();
+          expect(find.text('Belum tersedia'), findsOneWidget);
+        },
+      );
+    },
+  );
 }

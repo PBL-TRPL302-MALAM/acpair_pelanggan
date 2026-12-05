@@ -403,6 +403,68 @@ class _RegisteredAcUnitsSheetState extends State<RegisteredAcUnitsSheet> {
               ),
             ),
           ],
+          if (unit.totalServis > 0 || unit.riwayatPerawatan.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF0F9FF),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: const Color(0xFFBAE6FD)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'Riwayat Perawatan (${unit.totalServis}x Selesai)',
+                        style: const TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFF0369A1),
+                        ),
+                      ),
+                      if (unit.terakhirServis != null &&
+                          unit.terakhirServis!.trim().isNotEmpty)
+                        Flexible(
+                          child: Text(
+                            'Terakhir: ${unit.terakhirServis!.split(' ').first}',
+                            style: const TextStyle(
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w600,
+                              color: Color(0xFF64748B),
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                    ],
+                  ),
+                  if (unit.riwayatPerawatan.isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    ...unit.riwayatPerawatan.take(2).map(
+                      (item) => Padding(
+                        padding: const EdgeInsets.only(top: 2),
+                        child: Text(
+                          '• ${item.namaLayanan} (${item.status})'
+                          '${item.namaTeknisi != null && item.namaTeknisi!.isNotEmpty ? ' - ${item.namaTeknisi}' : ''}',
+                          style: const TextStyle(
+                            fontSize: 10.5,
+                            color: Color(0xFF334155),
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
           const SizedBox(height: 10),
           Align(
             alignment: Alignment.centerRight,

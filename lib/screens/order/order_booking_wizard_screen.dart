@@ -465,14 +465,19 @@ class _OrderBookingWizardScreenState extends State<OrderBookingWizardScreen> {
     setState(() => _isSubmitting = false);
 
     if (result['success'] == true) {
+      final apiMessage = (result['message'] ?? '').toString().trim();
       final messenger = ScaffoldMessenger.of(context);
       messenger.clearSnackBars();
       messenger.showSnackBar(
-        const SnackBar(
-          content: Text('Pesanan berhasil dibuat, menunggu teknisi'),
+        SnackBar(
+          content: Text(
+            apiMessage.isNotEmpty
+                ? apiMessage
+                : 'Pesanan berhasil dibuat, mencari teknisi terdekat',
+          ),
           backgroundColor: AppColors.success,
           behavior: SnackBarBehavior.floating,
-          duration: Duration(seconds: 3),
+          duration: const Duration(seconds: 3),
         ),
       );
 

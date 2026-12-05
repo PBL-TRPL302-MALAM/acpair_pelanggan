@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:image_picker/image_picker.dart';
 import '../../models/unit_ac_model.dart';
 import '../../models/user_profile_model.dart';
 import '../../services/api_service.dart';
@@ -20,10 +22,15 @@ import '../home/widgets/home_top_bar.dart';
 
 class CustomerProfileScreen extends StatefulWidget {
   final VoidCallback? onNavigateToActivity;
+  final VoidCallback? onProfileUpdated;
+
+  /// Hook opsional untuk pengujian widget tanpa perlu channel kamera/galeri native.
+  static Future<XFile?> Function(ImageSource source)? pickImageOverride;
 
   const CustomerProfileScreen({
     super.key,
     this.onNavigateToActivity,
+    this.onProfileUpdated,
   });
 
   @override
@@ -35,6 +42,7 @@ class CustomerProfileScreenState extends State<CustomerProfileScreen> {
   List<UnitAcModel> _acUnits = [];
   List<UserAddressModel> _addresses = [];
   bool _isLoadingProfile = false;
+  bool _isUploadingPhoto = false;
 
   @override
   void initState() {
@@ -180,6 +188,9 @@ class CustomerProfileScreenState extends State<CustomerProfileScreen> {
             );
           }
         });
+        if (result['success'] == true) {
+          widget.onProfileUpdated?.call();
+        }
       }
     }
 
@@ -189,7 +200,9 @@ class CustomerProfileScreenState extends State<CustomerProfileScreen> {
   }
 
   void _showFeedback(String message, {Color? backgroundColor}) {
-    ScaffoldMessenger.of(context).showSnackBar(
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(
       SnackBar(
         content: Text(message),
         backgroundColor: backgroundColor,
@@ -672,12 +685,141 @@ class CustomerProfileScreenState extends State<CustomerProfileScreen> {
     );
   }
 
+  Future<void> _handlePickAndUploadAvatar(ImageSource source) async {
+    if (_isUploadingPhoto) return;
+
+    final userId = _profile.id.isNotEmpty
+        ? _profile.id
+        : (await ApiService.getUserId() ?? '');
+    if (!mounted) return;
+
+    if (userId.trim().isEmpty) {
+      _showFeedback(
+        'Sesi pengguna tidak ditemukan. Silakan masuk kembali.',
+        backgroundColor: AppColors.error,
+      );
+      return;
+    }
+
+    XFile? pickedFile;
+    try {
+      if (CustomerProfileScreen.pickImageOverride != null) {
+        pickedFile = await CustomerProfileScreen.pickImageOverride!(source);
+      } else {
+        pickedFile = await ImagePicker().pickImage(
+          source: source,
+          maxWidth: 1280,
+          maxHeight: 1280,
+          imageQuality: 85,
+        );
+      }
+    } on PlatformException catch (e) {
+      if (!mounted) return;
+      final code = e.code.toLowerCase();
+      if (code.contains('access_denied') || code.contains('permission')) {
+        _showFeedback(
+          'Izin akses kamera atau galeri ditolak. Silakan izinkan di pengaturan perangkat.',
+          backgroundColor: AppColors.error,
+        );
+      } else if (code.contains('camera') || code.contains('no_available')) {
+        _showFeedback(
+          'Kamera tidak tersedia pada perangkat ini. Silakan pilih dari galeri.',
+          backgroundColor: AppColors.error,
+        );
+      } else {
+        _showFeedback(
+          'Gagal membuka ${source == ImageSource.camera ? 'kamera' : 'galeri'}. Silakan coba lagi.',
+          backgroundColor: AppColors.error,
+        );
+      }
+      return;
+    } catch (_) {
+      if (!mounted) return;
+      _showFeedback(
+        'Gagal membuka ${source == ImageSource.camera ? 'kamera' : 'galeri'} pada perangkat ini.',
+        backgroundColor: AppColors.error,
+      );
+      return;
+    }
+
+    if (!mounted) return;
+
+    if (pickedFile == null) {
+      _showFeedback('Pemilihan foto profil dibatalkan.');
+      return;
+    }
+
+    Uint8List bytes;
+    try {
+      bytes = await pickedFile.readAsBytes();
+    } catch (_) {
+      if (!mounted) return;
+      _showFeedback(
+        'File foto tidak dapat dibaca. Silakan pilih gambar lain.',
+        backgroundColor: AppColors.error,
+      );
+      return;
+    }
+
+    if (!mounted) return;
+    setState(() {
+      _isUploadingPhoto = true;
+      _isLoadingProfile = true;
+    });
+
+    final result = await ApiService.uploadPelangganFotoProfil(
+      id: userId,
+      bytes: bytes,
+      fileName: pickedFile.name,
+      mimeType: pickedFile.mimeType,
+    );
+
+    if (!mounted) return;
+    setState(() {
+      _isUploadingPhoto = false;
+      _isLoadingProfile = false;
+    });
+
+    final message = (result['message'] ?? '').toString().trim();
+    if (result['success'] == true) {
+      final newFotoUrl = (result['foto_profil'] ?? '').toString().trim();
+      final previousUrl = _profile.fotoProfil?.trim();
+      if (previousUrl != null && previousUrl.isNotEmpty) {
+        PaintingBinding.instance.imageCache.evict(NetworkImage(previousUrl));
+      }
+      if (newFotoUrl.isNotEmpty) {
+        PaintingBinding.instance.imageCache.evict(NetworkImage(newFotoUrl));
+      }
+
+      setState(() {
+        _profile = _profile.copyWith(
+          fotoProfil: newFotoUrl.isNotEmpty ? newFotoUrl : _profile.fotoProfil,
+        );
+      });
+      widget.onProfileUpdated?.call();
+
+      _showFeedback(
+        message.isNotEmpty ? message : 'Foto profil berhasil diperbarui!',
+        backgroundColor: AppColors.success,
+      );
+    } else {
+      _showFeedback(
+        message.isNotEmpty
+            ? message
+            : 'Gagal mengunggah foto profil. Periksa koneksi Anda.',
+        backgroundColor: AppColors.error,
+      );
+    }
+  }
+
   void _openAvatarPickerSheet() {
+    if (_isUploadingPhoto) return;
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (ctx) => AvatarPickerSheet(
+        onPickImageSource: _handlePickAndUploadAvatar,
         onSelectAvatar: (newAsset) {
           setState(() {
             _profile = _profile.copyWith(avatarAsset: newAsset);

@@ -60,6 +60,8 @@ class CustomerActivityScreenState extends State<CustomerActivityScreen> {
     } catch (_) {}
   }
 
+  Future<void> refreshProfileHeader() => _loadCustomerProfile();
+
   Future<void> refreshOrders() {
     _loadCustomerProfile();
     return _fetchOrders();
@@ -485,7 +487,7 @@ class CustomerActivityScreenState extends State<CustomerActivityScreen> {
                     _buildDetailRow(
                       Icons.engineering_outlined,
                       'Teknisi',
-                      order.namaTeknisi ?? 'Menunggu penugasan teknisi',
+                      order.waitingBroadcastDetailText,
                     ),
                     _buildDetailRow(
                       Icons.calendar_today_rounded,
@@ -500,7 +502,10 @@ class CustomerActivityScreenState extends State<CustomerActivityScreen> {
                     _buildDetailRow(
                       Icons.my_location_rounded,
                       'Koordinat',
-                      '${order.lokasiLat.toStringAsFixed(5)}, ${order.lokasiLng.toStringAsFixed(5)}',
+                      (order.lokasiLat.abs() <= 0.0001 &&
+                              order.lokasiLng.abs() <= 0.0001)
+                          ? 'Belum tersedia'
+                          : '${order.lokasiLat.toStringAsFixed(5)}, ${order.lokasiLng.toStringAsFixed(5)}',
                     ),
                     _buildDetailRow(
                       Icons.account_balance_wallet_outlined,
@@ -1576,9 +1581,7 @@ class CustomerActivityScreenState extends State<CustomerActivityScreen> {
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
-                    order.namaTeknisi != null
-                        ? 'Teknisi: ${order.namaTeknisi}'
-                        : 'Menunggu teknisi menerima pesanan',
+                    order.waitingBroadcastSubtitle,
                     style: const TextStyle(
                       fontSize: 11.5,
                       fontWeight: FontWeight.w600,

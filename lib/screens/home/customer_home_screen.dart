@@ -29,10 +29,11 @@ class CustomerHomeScreen extends StatefulWidget {
   });
 
   @override
-  State<CustomerHomeScreen> createState() => _CustomerHomeScreenState();
+  State<CustomerHomeScreen> createState() => CustomerHomeScreenState();
 }
 
-class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
+class CustomerHomeScreenState extends State<CustomerHomeScreen> {
+  Future<void> refreshProfileHeader() => _loadCustomerName();
   final TextEditingController _searchController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
   double _scrollProgress = 0.0;
