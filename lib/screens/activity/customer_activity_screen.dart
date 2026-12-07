@@ -6,6 +6,7 @@ import '../../theme/app_colors.dart';
 import '../home/widgets/home_top_bar.dart';
 import '../order/order_booking_wizard_screen.dart';
 import 'widgets/activity_segmented_tab_bar.dart';
+import 'widgets/order_tracking_map_card.dart';
 
 class CustomerActivityScreen extends StatefulWidget {
   final int initialTabIndex;
@@ -467,7 +468,16 @@ class CustomerActivityScreenState extends State<CustomerActivityScreen> {
                     const Divider(height: 1, color: Color(0xFFE2E8F0)),
                     const SizedBox(height: 14),
 
-                    // 1. Kartu Peringatan Temuan Tambahan (Jika ada)
+                    // 1. Peta Pelacakan Real-Time Teknisi (Saat status == 'menuju_lokasi')
+                    if (order.normalizedStatus == 'menuju_lokasi') ...[
+                      OrderTrackingMapCard(
+                        key: ValueKey('tracking_map_${order.id}'),
+                        order: order,
+                      ),
+                      const SizedBox(height: 14),
+                    ],
+
+                    // 2. Kartu Peringatan Temuan Tambahan (Jika ada)
                     if (temuanList.isNotEmpty) ...[
                       _buildTemuanSection(
                         order: order,

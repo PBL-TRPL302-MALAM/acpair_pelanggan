@@ -348,12 +348,15 @@ class CustomerOrderModel {
 
   bool get isCompleted => normalizedStatus == 'selesai';
   bool get isCancelled => normalizedStatus == 'dibatalkan';
-  bool get isHistory => isCompleted || isCancelled;
+  bool get isHistory => isCancelled || (isCompleted && isPaid);
   bool get isActive => !isHistory;
 
   bool get isPaid {
-    final s = (statusPembayaran ?? '').toLowerCase();
-    return s == 'settlement' || s == 'lunas' || s == 'sudah_dibayar';
+    final s = (statusPembayaran ?? '').trim().toLowerCase();
+    return s == 'settlement' ||
+        s == 'paid' ||
+        s == 'lunas' ||
+        s == 'sudah_dibayar';
   }
 
   String get statusDisplayLabel {

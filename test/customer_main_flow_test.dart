@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -810,6 +811,254 @@ void main() {
           await tester.tap(find.text('#ORD-102'));
           await tester.pumpAndSettle();
           expect(find.text('Belum tersedia'), findsOneWidget);
+        },
+      );
+    },
+  );
+
+  group(
+    '7. Pemisahan Tab Dalam Proses vs Riwayat Berdasarkan Status Pembayaran',
+    () {
+      testWidgets(
+        'Pesanan selesai yang belum lunas tampil di tab Dalam Proses & badge terhitung, sedangkan selesai lunas & dibatalkan tampil di tab Riwayat',
+        (WidgetTester tester) async {
+          tester.view.physicalSize = const Size(440, 1000);
+          tester.view.devicePixelRatio = 1.0;
+          addTearDown(() {
+            tester.view.resetPhysicalSize();
+            tester.view.resetDevicePixelRatio();
+          });
+
+          SharedPreferences.setMockInitialValues({
+            'token': 'tok-split-tab',
+            'user_id': '35',
+          });
+
+          ApiService.client = MockClient((request) async {
+            if (request.method == 'GET' &&
+                request.url.path.endsWith('/pelanggan/35/orders')) {
+              return http.Response(
+                jsonEncode({
+                  'success': true,
+                  'data': [
+                    {
+                      'id': 19,
+                      'pelanggan_id': 35,
+                      'teknisi_id': 5,
+                      'layanan_id': 1,
+                      'nama_layanan': 'Cuci AC Standar',
+                      'nama_teknisi': 'Teknisi Budi',
+                      'lokasi_lat': 1.1189,
+                      'lokasi_lng': 104.0041,
+                      'alamat_detail': 'Batam Centre',
+                      'jadwal': '2026-12-07 10:00:00',
+                      'status': 'selesai',
+                      'status_pembayaran': 'belum_lunas',
+                      'biaya_utama': 75000,
+                      'biaya_tambahan_total': 0,
+                      'biaya_final': 75000,
+                    },
+                    {
+                      'id': 20,
+                      'pelanggan_id': 35,
+                      'teknisi_id': null,
+                      'layanan_id': 2,
+                      'nama_layanan': 'Isi Freon R32',
+                      'lokasi_lat': 1.1189,
+                      'lokasi_lng': 104.0041,
+                      'alamat_detail': 'Nagoya, Batam',
+                      'jadwal': '2026-12-07 11:00:00',
+                      'status': 'menunggu_teknisi',
+                      'biaya_utama': 150000,
+                      'biaya_tambahan_total': 0,
+                      'biaya_final': 150000,
+                    },
+                    {
+                      'id': 21,
+                      'pelanggan_id': 35,
+                      'teknisi_id': 6,
+                      'layanan_id': 1,
+                      'nama_layanan': 'Perbaikan AC',
+                      'nama_teknisi': 'Teknisi Roni',
+                      'lokasi_lat': 1.1189,
+                      'lokasi_lng': 104.0041,
+                      'alamat_detail': 'Batu Aji, Batam',
+                      'jadwal': '2026-12-06 09:00:00',
+                      'status': 'selesai',
+                      'status_pembayaran': 'settlement',
+                      'biaya_utama': 100000,
+                      'biaya_tambahan_total': 0,
+                      'biaya_final': 100000,
+                    },
+                    {
+                      'id': 22,
+                      'pelanggan_id': 35,
+                      'teknisi_id': null,
+                      'layanan_id': 1,
+                      'nama_layanan': 'Bongkar Pasang AC',
+                      'lokasi_lat': 1.1189,
+                      'lokasi_lng': 104.0041,
+                      'alamat_detail': 'Sekupang, Batam',
+                      'jadwal': '2026-12-05 09:00:00',
+                      'status': 'dibatalkan',
+                      'biaya_utama': 200000,
+                      'biaya_tambahan_total': 0,
+                      'biaya_final': 200000,
+                    },
+                  ],
+                }),
+                200,
+              );
+            }
+            return http.Response(jsonEncode({'success': true, 'data': []}), 200);
+          });
+
+          await tester.pumpWidget(
+            const MaterialApp(home: CustomerActivityScreen()),
+          );
+          await tester.pumpAndSettle();
+
+          // Tab default: Dalam Proses (berisi #ORD-19 selesai belum lunas + #ORD-20 menunggu_teknisi)
+          expect(find.text('#ORD-19'), findsOneWidget);
+          expect(find.text('#ORD-20'), findsOneWidget);
+          expect(find.text('#ORD-21'), findsNothing);
+          expect(find.text('#ORD-22'), findsNothing);
+
+          // Badge count pada tab Dalam Proses = 2, Riwayat = 2
+          expect(find.text('2'), findsNWidgets(2));
+
+          // Pindah ke tab Riwayat -> hanya tampil #ORD-21 (selesai lunas) & #ORD-22 (dibatalkan)
+          await tester.tap(find.text('Riwayat'));
+          await tester.pumpAndSettle();
+
+          expect(find.text('#ORD-21'), findsOneWidget);
+          expect(find.text('#ORD-22'), findsOneWidget);
+          expect(find.text('#ORD-19'), findsNothing);
+          expect(find.text('#ORD-20'), findsNothing);
+        },
+      );
+    },
+  );
+
+  group(
+    '8. Peta Pelacakan Real-Time pada Detail Pesanan menuju_lokasi (No. 17)',
+    () {
+      testWidgets(
+        'Menampilkan peta pelacakan, marker teknisi & pelanggan, jarak/ETA, serta mempertahankan posisi terakhir saat gagal refresh',
+        (WidgetTester tester) async {
+          tester.view.physicalSize = const Size(440, 1000);
+          tester.view.devicePixelRatio = 1.0;
+          addTearDown(() {
+            tester.view.resetPhysicalSize();
+            tester.view.resetDevicePixelRatio();
+          });
+
+          SharedPreferences.setMockInitialValues({
+            'token': 'tok-tracking',
+            'user_id': '40',
+          });
+
+          int trackingCalls = 0;
+
+          ApiService.client = MockClient((request) async {
+            if (request.method == 'GET' &&
+                request.url.path.endsWith('/pelanggan/40/orders')) {
+              return http.Response(
+                jsonEncode({
+                  'success': true,
+                  'data': [
+                    {
+                      'id': 77,
+                      'pelanggan_id': 40,
+                      'teknisi_id': 8,
+                      'layanan_id': 1,
+                      'nama_layanan': 'Cuci AC Standar',
+                      'nama_teknisi': 'Pak Joko',
+                      'lokasi_lat': 1.1189,
+                      'lokasi_lng': 104.0041,
+                      'alamat_detail': 'Jl. Raja Ali Haji, Batam',
+                      'jadwal': '2026-12-07 19:00:00',
+                      'status': 'menuju_lokasi',
+                      'metode_pembayaran': 'qris',
+                      'biaya_utama': 75000,
+                      'biaya_tambahan_total': 0,
+                      'biaya_final': 75000,
+                    },
+                  ],
+                }),
+                200,
+              );
+            }
+            if (request.method == 'GET' &&
+                request.url.path.endsWith('/orders/77/tracking')) {
+              trackingCalls++;
+              if (trackingCalls == 1) {
+                return http.Response(
+                  jsonEncode({
+                    'success': true,
+                    'data': {
+                      'order_id': 77,
+                      'status': 'menuju_lokasi',
+                      'teknisi_lat': 1.1250,
+                      'teknisi_lng': 104.0120,
+                      'pelanggan_lat': 1.1189,
+                      'pelanggan_lng': 104.0041,
+                      'jarak_km': 1.1,
+                      'estimasi_eta': '±5 mnt',
+                      'updated_at': '2026-12-07 18:45:00',
+                    },
+                  }),
+                  200,
+                );
+              }
+              // Simulasi pembaruan berkala gagal -> posisi terakhir tetap dipertahankan
+              return http.Response(
+                jsonEncode({'success': false, 'message': 'Server sibuk'}),
+                500,
+              );
+            }
+            return http.Response(jsonEncode({'success': true, 'data': []}), 200);
+          });
+
+          await tester.pumpWidget(
+            const MaterialApp(home: CustomerActivityScreen()),
+          );
+          await tester.pumpAndSettle();
+
+          await tester.tap(find.text('#ORD-77'));
+          await tester.pumpAndSettle();
+
+          // Peta pelacakan dan info jarak/ETA tampil
+          expect(find.text('Pelacakan Lokasi Teknisi'), findsOneWidget);
+          expect(find.byType(FlutterMap), findsOneWidget);
+          expect(find.text('1.1 km • ±5 mnt'), findsOneWidget);
+          expect(find.textContaining('18:45:00 WIB'), findsOneWidget);
+          expect(find.byIcon(Icons.two_wheeler_rounded), findsOneWidget);
+          expect(find.byIcon(Icons.home_rounded), findsOneWidget);
+
+          // Seluruh informasi detail pesanan yang sudah ada tetap dipertahankan
+          expect(find.text('Detail Pesanan #ORD-77'), findsOneWidget);
+          expect(find.text('Layanan'), findsOneWidget);
+          expect(find.text('Teknisi'), findsOneWidget);
+          expect(find.text('Pak Joko'), findsOneWidget);
+          expect(find.text('Alamat Pengerjaan'), findsOneWidget);
+          expect(find.text('Total Biaya'), findsWidgets);
+          expect(find.text('Tutup'), findsOneWidget);
+
+          // Simulasi timer polling berikutnya (6 detik) yang gagal -> tidak crash & tetap tampil posisi terakhir
+          await tester.pump(const Duration(seconds: 6));
+          await tester.pump();
+          expect(trackingCalls, greaterThanOrEqualTo(2));
+          expect(find.byType(FlutterMap), findsOneWidget);
+          expect(
+            find.textContaining('Posisi terakhir: 18:45:00 WIB'),
+            findsOneWidget,
+          );
+
+          // Tutup modal agar timer dibersihkan dengan aman
+          await tester.ensureVisible(find.text('Tutup'));
+          await tester.tap(find.text('Tutup'));
+          await tester.pumpAndSettle();
         },
       );
     },

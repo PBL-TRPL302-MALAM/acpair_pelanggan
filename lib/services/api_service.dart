@@ -1052,8 +1052,85 @@ class ApiService {
 
   static double? _tryParseDouble(dynamic value) {
     if (value == null) return null;
-    if (value is num) return value.toDouble();
-    return double.tryParse(value.toString().replaceAll(',', '').trim());
+    double? parsed;
+    if (value is num) {
+      parsed = value.toDouble();
+    } else {
+      parsed = double.tryParse(value.toString().replaceAll(',', '').trim());
+    }
+    if (parsed == null || parsed.isNaN || parsed.isInfinite) return null;
+    return parsed;
+  }
+
+  /// GET /orders/{id}/tracking
+  static Future<Map<String, dynamic>> getOrderTracking(int orderId) async {
+    if (orderId <= 0) {
+      return {
+        'success': false,
+        'message': 'ID pesanan tidak valid.',
+      };
+    }
+
+    final uri = Uri.parse('$baseUrl/orders/$orderId/tracking');
+    final token = await getToken();
+
+    try {
+      final response = await client
+          .get(uri, headers: _defaultHeaders(token: token))
+          .timeout(_timeout);
+
+      final body = _tryDecodeMap(response.body);
+      final isSuccess =
+          response.statusCode >= 200 &&
+          response.statusCode < 300 &&
+          (body != null && body['success'] != false);
+
+      if (isSuccess) {
+        final dynamic rawData = body['data'];
+        final Map<String, dynamic> dataMap =
+            rawData is Map<String, dynamic> ? rawData : body;
+
+        return {
+          'success': true,
+          'order_id': _parseInt(dataMap['order_id'], fallback: orderId),
+          'status': dataMap['status']?.toString().trim(),
+          'nama_teknisi': dataMap['nama_teknisi']?.toString().trim(),
+          'teknisi_lat': _tryParseDouble(
+            dataMap['teknisi_lat'] ?? dataMap['latitude'],
+          ),
+          'teknisi_lng': _tryParseDouble(
+            dataMap['teknisi_lng'] ?? dataMap['longitude'],
+          ),
+          'pelanggan_lat': _tryParseDouble(
+            dataMap['pelanggan_lat'] ?? dataMap['lokasi_lat'],
+          ),
+          'pelanggan_lng': _tryParseDouble(
+            dataMap['pelanggan_lng'] ?? dataMap['lokasi_lng'],
+          ),
+          'jarak_km': _tryParseDouble(dataMap['jarak_km']),
+          'estimasi_eta': dataMap['estimasi_eta']?.toString().trim(),
+          'updated_at': dataMap['updated_at']?.toString().trim(),
+        };
+      }
+
+      return {
+        'success': false,
+        'message': _extractErrorMessage(
+          body,
+          'Gagal memuat lokasi teknisi (HTTP ${response.statusCode}).',
+        ),
+      };
+    } on TimeoutException {
+      return {
+        'success': false,
+        'message': 'Waktu koneksi habis saat memuat lokasi teknisi.',
+      };
+    } catch (_) {
+      return {
+        'success': false,
+        'message': 'Tidak dapat terhubung ke server untuk melacak lokasi.',
+      };
+    }
   }
 
   /// GET /orders/{id}/temuan
