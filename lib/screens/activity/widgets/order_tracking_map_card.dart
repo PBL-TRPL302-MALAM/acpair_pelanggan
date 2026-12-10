@@ -11,11 +11,13 @@ import '../../../services/location_service.dart';
 class OrderTrackingMapCard extends StatefulWidget {
   final CustomerOrderModel order;
   final Duration pollInterval;
+  final ValueChanged<String>? onStatusChanged;
 
   const OrderTrackingMapCard({
     super.key,
     required this.order,
-    this.pollInterval = const Duration(seconds: 6),
+    this.pollInterval = const Duration(seconds: 5),
+    this.onStatusChanged,
   });
 
   @override
@@ -84,6 +86,7 @@ class _OrderTrackingMapCardState extends State<OrderTrackingMapCard> {
       final fetchedJarak = res['jarak_km'] as double?;
       final fetchedEta = res['estimasi_eta'] as String?;
       final fetchedUpdated = res['updated_at'] as String?;
+      final fetchedStatus = res['status']?.toString().trim().toLowerCase();
 
       setState(() {
         _isFetching = false;
@@ -110,6 +113,11 @@ class _OrderTrackingMapCardState extends State<OrderTrackingMapCard> {
       });
 
       _fitMapToMarkers();
+      if (fetchedStatus != null &&
+          fetchedStatus.isNotEmpty &&
+          fetchedStatus != widget.order.normalizedStatus) {
+        widget.onStatusChanged?.call(fetchedStatus);
+      }
     } else {
       // Tetap pertahankan posisi terakhir yang tersimpan tanpa error/crash
       setState(() {

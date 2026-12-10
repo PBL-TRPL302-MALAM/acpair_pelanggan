@@ -473,6 +473,7 @@ class CustomerActivityScreenState extends State<CustomerActivityScreen> {
                       OrderTrackingMapCard(
                         key: ValueKey('tracking_map_${order.id}'),
                         order: order,
+                        onStatusChanged: (_) => _fetchOrders(),
                       ),
                       const SizedBox(height: 14),
                     ],

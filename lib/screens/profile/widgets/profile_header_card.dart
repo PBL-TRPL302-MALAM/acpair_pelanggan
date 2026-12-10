@@ -63,6 +63,7 @@ class ProfileHeaderCard extends StatelessWidget {
                                   profile.fotoProfil!.trim().isNotEmpty)
                               ? Image.network(
                                   profile.fotoProfil!.trim(),
+                                  key: ValueKey(profile.fotoProfil!.trim()),
                                   fit: BoxFit.cover,
                                   errorBuilder: (context, error, stackTrace) =>
                                       Center(

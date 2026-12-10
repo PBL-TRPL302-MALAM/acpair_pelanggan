@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:http_parser/http_parser.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../config/api_config.dart';
 import '../models/customer_order_model.dart';
 import '../models/layanan_model.dart';
 import '../models/notification_model.dart';
@@ -24,25 +25,16 @@ class ApiService {
   static const String _keySavedLng = 'saved_lng';
   static const String _keySavedAlamat = 'saved_alamat';
 
-  /// Base URL dinamis:
-  /// - Web/Chrome: http://127.0.0.1:8000/api
-  /// - Android Emulator: http://10.0.2.2:8000/api
-  /// - Platform lain (Desktop/iOS Simulator): http://127.0.0.1:8000/api
-  static String get baseUrl {
-    if (kIsWeb) {
-      return 'http://127.0.0.1:8000/api';
-    }
-    if (defaultTargetPlatform == TargetPlatform.android) {
-      return 'http://10.0.2.2:8000/api';
-    }
-    return 'http://127.0.0.1:8000/api';
-  }
+  /// Base URL dinamis melalui [ApiConfig] (mendukung `--dart-define=API_BASE_URL` & `--dart-define=API_PORT`).
+  static String get baseUrl => ApiConfig.apiBaseUrl;
 
   static Map<String, String> _defaultHeaders({String? token}) {
+    final cleanToken = token?.trim();
     return {
       'Content-Type': 'application/json',
       'Accept': 'application/json',
-      if (token != null && token.isNotEmpty) 'Authorization': 'Bearer $token',
+      if (cleanToken != null && cleanToken.isNotEmpty)
+        'Authorization': 'Bearer $cleanToken',
     };
   }
 
@@ -85,6 +77,14 @@ class ApiService {
     }
 
     return trimmed;
+  }
+
+  static String _appendCacheBuster(String url) {
+    final parsed = Uri.tryParse(url);
+    if (parsed == null) return url;
+    final params = Map<String, String>.from(parsed.queryParameters);
+    params['t'] = DateTime.now().millisecondsSinceEpoch.toString();
+    return parsed.replace(queryParameters: params).toString();
   }
 
   static String _inferImageExtension({
@@ -508,6 +508,9 @@ class ApiService {
         if (fotoProfil != null && fotoProfil.isNotEmpty) {
           await prefs.setString(_keyUserFotoProfil, fotoProfil);
           await prefs.setString('foto_profil', fotoProfil);
+        } else {
+          await prefs.remove(_keyUserFotoProfil);
+          await prefs.remove('foto_profil');
         }
         await saveLocationData(
           alamat: alamatDetail.isNotEmpty ? alamatDetail : null,
@@ -735,9 +738,10 @@ class ApiService {
             body['foto_profil_url'] ??
             body['foto_profil'];
 
-        final String resolvedUrl =
+        final String baseResolvedUrl =
             resolveProfilePhotoUrl(rawFoto, userId: cleanId) ??
-            '$baseUrl/pelanggan/$cleanId/foto-profil?v=${DateTime.now().millisecondsSinceEpoch}';
+            '$baseUrl/pelanggan/$cleanId/foto-profil';
+        final String resolvedUrl = _appendCacheBuster(baseResolvedUrl);
 
         final prefs = await SharedPreferences.getInstance();
         await prefs.setString(_keyUserFotoProfil, resolvedUrl);
@@ -1552,7 +1556,9 @@ class ApiService {
 
   static Future<String?> getToken() async {
     final prefs = await SharedPreferences.getInstance();
-    return prefs.getString(_keyToken);
+    final raw = prefs.getString(_keyToken) ?? prefs.getString('access_token');
+    final clean = raw?.trim();
+    return (clean != null && clean.isNotEmpty) ? clean : null;
   }
 
   static Future<String?> getUserId() async {
@@ -1592,6 +1598,7 @@ class ApiService {
   static Future<void> clearSession() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_keyToken);
+    await prefs.remove('access_token');
     await prefs.remove(_keyUserId);
     await prefs.remove('id');
     await prefs.remove(_keyUserNama);

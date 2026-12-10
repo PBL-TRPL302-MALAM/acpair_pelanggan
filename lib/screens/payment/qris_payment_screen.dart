@@ -2,15 +2,18 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../data/order_manager.dart';
 import '../../models/qris_payment_model.dart';
+import '../../services/api_service.dart';
 import '../../widgets/animated_tap_feedback.dart';
 
 class QrisPaymentScreen extends StatefulWidget {
   final QrisPaymentModel paymentData;
+  final int? apiOrderId;
   final VoidCallback? onPaymentSuccess;
 
   const QrisPaymentScreen({
     super.key,
     required this.paymentData,
+    this.apiOrderId,
     this.onPaymentSuccess,
   });
 
@@ -217,13 +220,48 @@ class _QrisPaymentScreenState extends State<QrisPaymentScreen> {
     );
   }
 
+  int? _resolveApiOrderId() {
+    if (widget.apiOrderId != null && widget.apiOrderId! > 0) {
+      return widget.apiOrderId;
+    }
+    final raw = widget.paymentData.orderId.trim();
+    if (RegExp(r'^\d+$').hasMatch(raw)) {
+      return int.tryParse(raw);
+    }
+    final ordMatch = RegExp(r'^#?ORD-(\d+)$', caseSensitive: false).firstMatch(raw);
+    if (ordMatch != null) {
+      return int.tryParse(ordMatch.group(1) ?? '');
+    }
+    return null;
+  }
+
   void _handleConfirmPayment() async {
     setState(() => _isVerifying = true);
 
-    // Simulasi verifikasi settlement webhook Midtrans
-    await Future.delayed(const Duration(milliseconds: 700));
+    final orderId = _resolveApiOrderId();
+    if (orderId != null && orderId > 0) {
+      final res = await ApiService.payOrder(orderId: orderId, metode: 'qris');
+      if (!mounted) return;
+      if (res['success'] != true) {
+        setState(() => _isVerifying = false);
+        ScaffoldMessenger.of(context).hideCurrentSnackBar();
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              (res['message'] ?? 'Gagal memverifikasi pembayaran QRIS.')
+                  .toString(),
+            ),
+            backgroundColor: const Color(0xFFDC2626),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+        return;
+      }
+    } else {
+      await Future.delayed(const Duration(milliseconds: 700));
+      if (!mounted) return;
+    }
 
-    if (!mounted) return;
     setState(() => _isVerifying = false);
 
     showDialog(

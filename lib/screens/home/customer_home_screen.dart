@@ -62,8 +62,10 @@ class CustomerHomeScreenState extends State<CustomerHomeScreen> {
   }
 
   Future<void> _loadCustomerName() async {
+    String userId = '';
     try {
       final userData = await ApiService.getUserData();
+      userId = (userData['id'] ?? await ApiService.getUserId() ?? '').trim();
       final savedName = userData['nama'];
       final savedFoto = userData['foto_profil'];
       if (mounted) {
@@ -71,13 +73,29 @@ class CustomerHomeScreenState extends State<CustomerHomeScreen> {
           if (savedName != null && savedName.trim().isNotEmpty) {
             _customerName = savedName.trim();
           }
-          if (savedFoto != null && savedFoto.trim().isNotEmpty) {
-            _fotoProfil = savedFoto.trim();
-          }
+          _fotoProfil = (savedFoto != null && savedFoto.trim().isNotEmpty)
+              ? savedFoto.trim()
+              : null;
         });
       }
     } catch (_) {
       // Tetap gunakan nama fallback jika SharedPreferences belum tersedia
+    }
+
+    if (userId.isNotEmpty) {
+      try {
+        final res = await ApiService.getPelangganProfil(userId);
+        if (!mounted) return;
+        if (res['success'] == true && res['data'] is Map) {
+          final data = res['data'] as Map<String, dynamic>;
+          final nama = (data['nama'] ?? '').toString().trim();
+          final foto = (data['foto_profil'] ?? '').toString().trim();
+          setState(() {
+            if (nama.isNotEmpty) _customerName = nama;
+            _fotoProfil = foto.isNotEmpty ? foto : _fotoProfil;
+          });
+        }
+      } catch (_) {}
     }
   }
 

@@ -205,6 +205,7 @@ class HomeTopBar extends StatelessWidget {
                   child: (fotoProfil != null && fotoProfil!.trim().isNotEmpty)
                       ? Image.network(
                           fotoProfil!.trim(),
+                          key: ValueKey(fotoProfil!.trim()),
                           fit: BoxFit.cover,
                           errorBuilder: (context, error, stackTrace) => Center(
                             child: Text(
