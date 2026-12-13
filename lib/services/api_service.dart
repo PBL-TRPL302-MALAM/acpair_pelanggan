@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:http_parser/http_parser.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../config/api_config.dart';
 import '../models/customer_order_model.dart';
@@ -1134,6 +1135,85 @@ class ApiService {
         'success': false,
         'message': 'Tidak dapat terhubung ke server untuk melacak lokasi.',
       };
+    }
+  }
+
+  /// Mengambil rute jalur jalan dari OSRM public API.
+  /// Mengembalikan `points` (`List<LatLng>`), `distance_km` (`double?`), dan
+  /// `duration_minutes` (`int?`), atau `null` jika request gagal/timeout.
+  static Future<Map<String, dynamic>?> getOsrmRoute({
+    required double originLat,
+    required double originLng,
+    required double destLat,
+    required double destLng,
+  }) async {
+    final uri = Uri.parse(
+      'https://router.project-osrm.org/route/v1/driving/'
+      '$originLng,$originLat;$destLng,$destLat'
+      '?overview=full&geometries=geojson',
+    );
+
+    try {
+      final response = await client
+          .get(uri, headers: const {'Accept': 'application/json'})
+          .timeout(const Duration(seconds: 8));
+
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        return null;
+      }
+
+      final body = _tryDecodeMap(response.body);
+      if (body == null || body['code']?.toString() != 'Ok') {
+        return null;
+      }
+
+      final routes = body['routes'];
+      if (routes is! List || routes.isEmpty) return null;
+
+      final firstRoute = routes.first;
+      if (firstRoute is! Map) return null;
+
+      final geometry = firstRoute['geometry'];
+      if (geometry is! Map) return null;
+
+      final rawCoords = geometry['coordinates'];
+      if (rawCoords is! List) return null;
+
+      final points = <LatLng>[];
+      for (final item in rawCoords) {
+        if (item is! List || item.length < 2) continue;
+        final lng = _tryParseDouble(item[0]);
+        final lat = _tryParseDouble(item[1]);
+        if (lat == null || lng == null) continue;
+        if (lat < -90 || lat > 90 || lng < -180 || lng > 180) continue;
+        points.add(LatLng(lat, lng));
+      }
+
+      if (points.length < 2) return null;
+
+      final distanceMeters = _tryParseDouble(firstRoute['distance']);
+      final durationSeconds = _tryParseDouble(firstRoute['duration']);
+
+      final double? distanceKm =
+          (distanceMeters != null && distanceMeters >= 0)
+              ? distanceMeters / 1000.0
+              : null;
+
+      int? durationMinutes;
+      if (durationSeconds != null && durationSeconds >= 0) {
+        durationMinutes =
+            durationSeconds > 0
+                ? (durationSeconds / 60.0).round().clamp(1, 9999)
+                : 0;
+      }
+
+      return {
+        'points': points,
+        'distance_km': distanceKm,
+        'duration_minutes': durationMinutes,
+      };
+    } catch (_) {
+      return null;
     }
   }
 

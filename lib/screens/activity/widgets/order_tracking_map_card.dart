@@ -29,15 +29,24 @@ class _OrderTrackingMapCardState extends State<OrderTrackingMapCard> {
   Timer? _pollTimer;
   bool _isMapReady = false;
   bool _isFetching = false;
+  bool _isFetchingRoute = false;
   bool _lastFetchFailed = false;
 
   double? _techLat;
   double? _techLng;
   double? _customerLat;
   double? _customerLng;
-  double? _jarakKm;
-  String? _estimasiEta;
+  double? _trackingJarakKm;
+  String? _trackingEta;
   String? _lastUpdatedAt;
+
+  List<LatLng> _osrmRoutePoints = const [];
+  double? _osrmJarakKm;
+  String? _osrmEta;
+  double? _lastRouteTechLat;
+  double? _lastRouteTechLng;
+  double? _lastRouteCustLat;
+  double? _lastRouteCustLng;
 
   @override
   void initState() {
@@ -46,13 +55,44 @@ class _OrderTrackingMapCardState extends State<OrderTrackingMapCard> {
       _customerLat = widget.order.lokasiLat;
       _customerLng = widget.order.lokasiLng;
     }
-    _jarakKm = widget.order.jarakTerdekatKm;
-    _estimasiEta = widget.order.estimasiEta;
+    _trackingJarakKm = widget.order.jarakTerdekatKm;
+    _trackingEta = widget.order.estimasiEta;
 
     _fetchTracking();
     _pollTimer = Timer.periodic(widget.pollInterval, (_) {
       _fetchTracking();
     });
+  }
+
+  @override
+  void didUpdateWidget(covariant OrderTrackingMapCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.order.id != oldWidget.order.id) {
+      _techLat = null;
+      _techLng = null;
+      _osrmRoutePoints = const [];
+      _osrmJarakKm = null;
+      _osrmEta = null;
+      _lastRouteTechLat = null;
+      _lastRouteTechLng = null;
+      _lastRouteCustLat = null;
+      _lastRouteCustLng = null;
+      _customerLat =
+          _isValidCoord(widget.order.lokasiLat, widget.order.lokasiLng)
+              ? widget.order.lokasiLat
+              : null;
+      _customerLng =
+          _isValidCoord(widget.order.lokasiLat, widget.order.lokasiLng)
+              ? widget.order.lokasiLng
+              : null;
+      _trackingJarakKm = widget.order.jarakTerdekatKm;
+      _trackingEta = widget.order.estimasiEta;
+      _fetchTracking();
+    } else if (_customerLat == null &&
+        _isValidCoord(widget.order.lokasiLat, widget.order.lokasiLng)) {
+      _customerLat = widget.order.lokasiLat;
+      _customerLng = widget.order.lokasiLng;
+    }
   }
 
   @override
@@ -100,10 +140,10 @@ class _OrderTrackingMapCardState extends State<OrderTrackingMapCard> {
           _customerLng = fetchedCustLng;
         }
         if (fetchedJarak != null && fetchedJarak >= 0) {
-          _jarakKm = fetchedJarak;
+          _trackingJarakKm = fetchedJarak;
         }
         if (fetchedEta != null && fetchedEta.isNotEmpty) {
-          _estimasiEta = fetchedEta;
+          _trackingEta = fetchedEta;
         }
         if (fetchedUpdated != null && fetchedUpdated.isNotEmpty) {
           _lastUpdatedAt = _formatTimeLabel(fetchedUpdated);
@@ -113,6 +153,15 @@ class _OrderTrackingMapCardState extends State<OrderTrackingMapCard> {
       });
 
       _fitMapToMarkers();
+      if (_isValidCoord(_techLat, _techLng) &&
+          _isValidCoord(_customerLat, _customerLng)) {
+        _maybeFetchOsrmRoute(
+          _techLat!,
+          _techLng!,
+          _customerLat!,
+          _customerLng!,
+        );
+      }
       if (fetchedStatus != null &&
           fetchedStatus.isNotEmpty &&
           fetchedStatus != widget.order.normalizedStatus) {
@@ -145,6 +194,86 @@ class _OrderTrackingMapCardState extends State<OrderTrackingMapCard> {
     return '$hh:$mm:$ss WIB';
   }
 
+  bool _coordsDiffer(
+    double? aLat,
+    double? aLng,
+    double bLat,
+    double bLng,
+  ) {
+    if (aLat == null || aLng == null) return true;
+    const double eps = 0.00001;
+    return (aLat - bLat).abs() > eps || (aLng - bLng).abs() > eps;
+  }
+
+  Future<void> _maybeFetchOsrmRoute(
+    double techLat,
+    double techLng,
+    double custLat,
+    double custLng,
+  ) async {
+    if (_isFetchingRoute || !mounted) return;
+
+    final bool coordsChanged =
+        _coordsDiffer(_lastRouteTechLat, _lastRouteTechLng, techLat, techLng) ||
+        _coordsDiffer(_lastRouteCustLat, _lastRouteCustLng, custLat, custLng);
+
+    if (!coordsChanged && _osrmRoutePoints.isNotEmpty) return;
+
+    _isFetchingRoute = true;
+    final routeRes = await ApiService.getOsrmRoute(
+      originLat: techLat,
+      originLng: techLng,
+      destLat: custLat,
+      destLng: custLng,
+    );
+    _isFetchingRoute = false;
+    if (!mounted) return;
+
+    if (routeRes != null && routeRes['points'] is List<LatLng>) {
+      final points = routeRes['points'] as List<LatLng>;
+      final routeDistanceKm = routeRes['distance_km'] as double?;
+      final routeDurationMin = routeRes['duration_minutes'] as int?;
+
+      setState(() {
+        _osrmRoutePoints = points;
+        _osrmJarakKm = routeDistanceKm;
+        _osrmEta =
+            routeDurationMin != null ? '±$routeDurationMin mnt' : null;
+        _lastRouteTechLat = techLat;
+        _lastRouteTechLng = techLng;
+        _lastRouteCustLat = custLat;
+        _lastRouteCustLng = custLng;
+      });
+      _fitMapToMarkers();
+    } else if (coordsChanged) {
+      // Fallback ke garis penghubung langsung dan jarak/ETA yang sudah ada
+      setState(() {
+        _osrmRoutePoints = const [];
+        _osrmJarakKm = null;
+        _osrmEta = null;
+      });
+    }
+  }
+
+  bool _isTechFacingWest() {
+    if (!_isValidCoord(_techLat, _techLng)) return false;
+    LatLng? targetPt;
+    if (_osrmRoutePoints.length >= 2) {
+      for (final pt in _osrmRoutePoints) {
+        if ((pt.latitude - _techLat!).abs() > 0.00001 ||
+            (pt.longitude - _techLng!).abs() > 0.00001) {
+          targetPt = pt;
+          break;
+        }
+      }
+    }
+    if (targetPt == null && _isValidCoord(_customerLat, _customerLng)) {
+      targetPt = LatLng(_customerLat!, _customerLng!);
+    }
+    if (targetPt == null) return false;
+    return targetPt.longitude < _techLng!;
+  }
+
   void _fitMapToMarkers() {
     if (!_isMapReady || !mounted) return;
     final hasTech = _isValidCoord(_techLat, _techLng);
@@ -154,11 +283,16 @@ class _OrderTrackingMapCardState extends State<OrderTrackingMapCard> {
       if (hasTech && hasCust) {
         final techPt = LatLng(_techLat!, _techLng!);
         final custPt = LatLng(_customerLat!, _customerLng!);
-        if ((techPt.latitude - custPt.latitude).abs() < 0.0002 &&
-            (techPt.longitude - custPt.longitude).abs() < 0.0002) {
+        final boundsPoints = <LatLng>[
+          if (_osrmRoutePoints.isNotEmpty) ..._osrmRoutePoints,
+          techPt,
+          custPt,
+        ];
+        final bounds = LatLngBounds.fromPoints(boundsPoints);
+        if ((bounds.north - bounds.south).abs() < 0.0002 &&
+            (bounds.east - bounds.west).abs() < 0.0002) {
           _mapController.move(techPt, 15.5);
         } else {
-          final bounds = LatLngBounds.fromPoints([techPt, custPt]);
           _mapController.fitCamera(
             CameraFit.bounds(
               bounds: bounds,
@@ -236,10 +370,13 @@ class _OrderTrackingMapCardState extends State<OrderTrackingMapCard> {
                 ),
               ],
             ),
-            child: const Icon(
-              Icons.two_wheeler_rounded,
-              color: Colors.white,
-              size: 19,
+            child: Transform.flip(
+              flipX: _isTechFacingWest(),
+              child: const Icon(
+                Icons.two_wheeler_rounded,
+                color: Colors.white,
+                size: 19,
+              ),
             ),
           ),
         ),
@@ -248,15 +385,23 @@ class _OrderTrackingMapCardState extends State<OrderTrackingMapCard> {
 
     final List<LatLng> routePoints =
         (hasTech && hasCust)
-            ? [LatLng(_techLat!, _techLng!), LatLng(_customerLat!, _customerLng!)]
+            ? (_osrmRoutePoints.isNotEmpty
+                ? _osrmRoutePoints
+                : [
+                    LatLng(_techLat!, _techLng!),
+                    LatLng(_customerLat!, _customerLng!),
+                  ])
             : const [];
 
+    final double? effectiveJarakKm = _osrmJarakKm ?? _trackingJarakKm;
+    final String? effectiveEta = _osrmEta ?? _trackingEta;
+
     String? distanceEtaBadge;
-    if (_jarakKm != null) {
-      final jarakStr = '${_jarakKm!.toStringAsFixed(1)} km';
+    if (effectiveJarakKm != null) {
+      final jarakStr = '${effectiveJarakKm.toStringAsFixed(1)} km';
       distanceEtaBadge =
-          (_estimasiEta != null && _estimasiEta!.isNotEmpty)
-              ? '$jarakStr • $_estimasiEta'
+          (effectiveEta != null && effectiveEta.isNotEmpty)
+              ? '$jarakStr • $effectiveEta'
               : jarakStr;
     }
 
