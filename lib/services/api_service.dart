@@ -46,29 +46,10 @@ class ApiService {
     final trimmed = rawFoto.toString().trim();
     if (trimmed.isEmpty || trimmed.toLowerCase() == 'null') return null;
 
-    final apiOrigin = baseUrl.replaceFirst(RegExp(r'/api/?$'), '');
-    final originUri = Uri.tryParse(apiOrigin);
-
-    if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
-      final parsed = Uri.tryParse(trimmed);
-      if (parsed != null &&
-          originUri != null &&
-          (parsed.host == '127.0.0.1' ||
-              parsed.host == 'localhost' ||
-              parsed.host == '10.0.2.2')) {
-        return Uri(
-          scheme: originUri.scheme,
-          host: originUri.host,
-          port: originUri.hasPort ? originUri.port : null,
-          path: parsed.path,
-          query: parsed.hasQuery ? parsed.query : null,
-        ).toString();
-      }
-      return trimmed;
-    }
-
-    if (trimmed.startsWith('/')) {
-      return '$apiOrigin$trimmed';
+    if (trimmed.startsWith('http://') ||
+        trimmed.startsWith('https://') ||
+        trimmed.startsWith('/')) {
+      return ApiConfig.resolveUrl(trimmed);
     }
 
     final cleanUserId = (userId ?? '').trim();

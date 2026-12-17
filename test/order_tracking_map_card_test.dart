@@ -244,5 +244,98 @@ void main() {
       expect(polylineLayer.polylines.first.points[0].latitude, closeTo(1.1189, 1e-6));
       expect(polylineLayer.polylines.first.points[1].latitude, closeTo(1.1200, 1e-6));
     });
+
+    testWidgets('polling default 30 detik aktif saat diterima/menuju_lokasi dan berhenti saat dikerjakan/selesai',
+        (WidgetTester tester) async {
+      int trackingCalls = 0;
+      String currentServerStatus = 'diterima';
+
+      ApiService.client = MockClient((request) async {
+        if (request.url.path.endsWith('/tracking')) {
+          trackingCalls++;
+          return http.Response(
+            jsonEncode({
+              'success': true,
+              'data': {
+                'order_id': 42,
+                'status': currentServerStatus,
+                'teknisi_lat': 1.1189,
+                'teknisi_lng': 104.0041,
+                'pelanggan_lat': 1.1200,
+                'pelanggan_lng': 104.0100,
+                'jarak_km': 0.2,
+                'estimasi_eta': '±3 mnt',
+              },
+            }),
+            200,
+          );
+        }
+        return http.Response('error', 500);
+      });
+
+      final widget = OrderTrackingMapCard(order: makeOrder());
+      expect(widget.pollInterval, const Duration(seconds: 30));
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(body: widget),
+        ),
+      );
+
+      // Panggilan awal saat initState
+      await tester.pump();
+      expect(trackingCalls, 1);
+
+      // Belum 30 detik -> tidak ada polling tambahan
+      await tester.pump(const Duration(seconds: 29));
+      expect(trackingCalls, 1);
+
+      // Tepat 30 detik -> polling kedua berjalan, status berubah menjadi dikerjakan
+      currentServerStatus = 'dikerjakan';
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump();
+      expect(trackingCalls, 2);
+
+      // Setelah status menjadi dikerjakan, polling otomatis berhenti
+      await tester.pump(const Duration(seconds: 60));
+      expect(trackingCalls, 2);
+    });
+
+    testWidgets('tidak menjalankan polling jika status awal dikerjakan atau selesai',
+        (WidgetTester tester) async {
+      int trackingCalls = 0;
+      ApiService.client = MockClient((request) async {
+        trackingCalls++;
+        return http.Response('{"success": true}', 200);
+      });
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: OrderTrackingMapCard(
+              order: CustomerOrderModel(
+                id: 99,
+                pelangganId: 1,
+                teknisiId: 7,
+                layananId: 1,
+                namaLayanan: 'Cuci AC Standard',
+                lokasiLat: 1.1200,
+                lokasiLng: 104.0100,
+                alamatDetail: 'Batam Center',
+                jadwal: '2026-12-13 15:30',
+                status: 'selesai',
+                biayaUtama: 85000,
+                biayaTambahanTotal: 0,
+                biayaFinal: 85000,
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 60));
+      expect(trackingCalls, 0);
+    });
   });
 }

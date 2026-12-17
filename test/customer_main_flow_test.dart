@@ -534,7 +534,7 @@ void main() {
       );
 
       testWidgets(
-        'Order selesai -> Bayar Sekarang (QRIS) -> Lunas (settlement) -> Beri Rating & Ulasan -> sembunyikan form rating',
+        'Order selesai -> QRIS statis tanpa tombol konfirmasi ganda -> Refresh setelah dikonfirmasi teknisi -> Lunas (settlement) -> Beri Rating & Ulasan',
         (WidgetTester tester) async {
           tester.view.physicalSize = const Size(440, 1100);
           tester.view.devicePixelRatio = 1.0;
@@ -548,12 +548,14 @@ void main() {
             'user_id': '25',
           });
 
-          Map<String, dynamic>? bayarPayload;
+          int ordersFetchCount = 0;
           Map<String, dynamic>? ratingPayload;
 
           ApiService.client = MockClient((request) async {
             if (request.method == 'GET' &&
                 request.url.path.endsWith('/pelanggan/25/orders')) {
+              ordersFetchCount++;
+              final isConfirmedByTech = ordersFetchCount >= 2;
               return http.Response(
                 jsonEncode({
                   'success': true,
@@ -572,6 +574,8 @@ void main() {
                       'jadwal': '2026-11-21 13:00:00',
                       'status': 'selesai',
                       'metode_pembayaran': 'qris',
+                      if (isConfirmedByTech) 'status_pembayaran': 'settlement',
+                      if (isConfirmedByTech) 'transaction_id': 'TRX-95001',
                       'biaya_utama': 75000,
                       'biaya_tambahan_total': 50000,
                       'biaya_final': 125000,
@@ -585,26 +589,6 @@ void main() {
                 request.url.path.endsWith('/orders/95/temuan')) {
               return http.Response(
                 jsonEncode({'success': true, 'data': []}),
-                200,
-              );
-            }
-            if (request.method == 'POST' &&
-                request.url.path.endsWith('/orders/95/bayar')) {
-              bayarPayload = jsonDecode(request.body) as Map<String, dynamic>;
-              return http.Response(
-                jsonEncode({
-                  'success': true,
-                  'message': 'Pembayaran berhasil dikonfirmasi',
-                  'data': {
-                    'id': 301,
-                    'order_id': 95,
-                    'jenis': 'utama',
-                    'jumlah': 125000,
-                    'metode': 'qris',
-                    'transaction_id': 'TRX-95001',
-                    'status': 'settlement',
-                  },
-                }),
                 200,
               );
             }
@@ -637,15 +621,22 @@ void main() {
           );
           await tester.pumpAndSettle();
 
-          // Kartu QRIS & Tombol Konfirmasi Sudah Bayar tampil untuk order berstatus selesai yang belum lunas
+          // Kartu QRIS statis tampil tanpa tombol konfirmasi ganda
           expect(find.text('Scan QRIS AcPair'), findsOneWidget);
-          final bayarBtn = find.text('Konfirmasi Sudah Bayar');
-          expect(bayarBtn, findsOneWidget);
+          expect(find.text('Konfirmasi Sudah Bayar'), findsNothing);
+          expect(
+            find.text(
+              'Pembayaran QRIS statis akan dikonfirmasi oleh teknisi setelah Anda membayar.',
+            ),
+            findsOneWidget,
+          );
 
-          await tester.tap(bayarBtn);
+          // Muat ulang status setelah teknisi mengonfirmasi pembayaran
+          final refreshBtn = find.text('Muat Ulang Status Pembayaran');
+          expect(refreshBtn, findsOneWidget);
+          await tester.tap(refreshBtn);
           await tester.pumpAndSettle();
 
-          expect(bayarPayload?['metode'], 'qris');
           expect(
             find.text('Lunas (settlement)'),
             findsOneWidget,
@@ -655,7 +646,8 @@ void main() {
             findsOneWidget,
           );
 
-          // Setelah lunas, tombol bayar tidak lagi tampil
+          // Setelah lunas, kartu QRIS & tombol refresh tidak lagi tampil
+          expect(find.text('Scan QRIS AcPair'), findsNothing);
           expect(find.text('Konfirmasi Sudah Bayar'), findsNothing);
           expect(find.text('Bayar Sekarang (QRIS)'), findsNothing);
 

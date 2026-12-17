@@ -29,9 +29,6 @@ class CustomerActivityScreenState extends State<CustomerActivityScreen> {
   List<CustomerOrderModel> _orders = [];
   final Map<int, List<TemuanTambahanModel>> _temuanByOrder = {};
   final Set<int> _processingTemuanIds = {};
-  final Set<int> _payingOrderIds = {};
-  final Set<int> _paidOrderIdsCache = {};
-  final Map<int, String> _paidTransactionIds = {};
   final Set<int> _ratedOrderIdsCache = {};
   final Map<int, int> _ratedScoresCache = {};
   final Map<int, String> _ratedUlasanCache = {};
@@ -70,12 +67,6 @@ class CustomerActivityScreenState extends State<CustomerActivityScreen> {
 
   CustomerOrderModel _applyLocalProgressCache(CustomerOrderModel order) {
     var updated = order;
-    if (_paidOrderIdsCache.contains(order.id)) {
-      updated = updated.copyWith(
-        statusPembayaran: 'settlement',
-        transactionId: _paidTransactionIds[order.id] ?? order.transactionId,
-      );
-    }
     if (_ratedOrderIdsCache.contains(order.id)) {
       updated = updated.copyWith(
         isRated: true,
@@ -222,56 +213,12 @@ class CustomerActivityScreenState extends State<CustomerActivityScreen> {
     }
   }
 
-  Future<void> _handlePayOrder({
-    required CustomerOrderModel order,
+  Future<void> _handleRefreshPaymentStatus({
     VoidCallback? onSheetUpdated,
   }) async {
-    if (_payingOrderIds.contains(order.id)) return;
-
-    setState(() => _payingOrderIds.add(order.id));
-    onSheetUpdated?.call();
-
-    final result = await ApiService.payOrder(
-      orderId: order.id,
-      metode: 'qris',
-    );
-
+    await _fetchOrders();
     if (!mounted) return;
-    setState(() => _payingOrderIds.remove(order.id));
-
-    if (result['success'] == true) {
-      final status = (result['status'] ?? 'settlement').toString();
-      final trxId = result['transaction_id']?.toString();
-
-      _paidOrderIdsCache.add(order.id);
-      if (trxId != null) {
-        _paidTransactionIds[order.id] = trxId;
-      }
-
-      _updateOrderInState(order.id, (current) {
-        return current.copyWith(
-          metodePembayaran: 'qris',
-          statusPembayaran: status,
-          transactionId: trxId ?? current.transactionId,
-        );
-      });
-
-      onSheetUpdated?.call();
-
-      _showSnack(
-        'Pembayaran QRIS berhasil! Status tagihan: Lunas ($status).',
-        backgroundColor: AppColors.success,
-      );
-
-      // Selalu muat ulang data dari API setelah aksi bayar berhasil
-      _fetchOrders();
-    } else {
-      onSheetUpdated?.call();
-      _showSnack(
-        (result['message'] ?? 'Gagal memproses pembayaran QRIS.').toString(),
-        backgroundColor: AppColors.error,
-      );
-    }
+    onSheetUpdated?.call();
   }
 
   Future<bool> _handleSubmitRating({
@@ -468,8 +415,9 @@ class CustomerActivityScreenState extends State<CustomerActivityScreen> {
                     const Divider(height: 1, color: Color(0xFFE2E8F0)),
                     const SizedBox(height: 14),
 
-                    // 1. Peta Pelacakan Real-Time Teknisi (Saat status == 'menuju_lokasi')
-                    if (order.normalizedStatus == 'menuju_lokasi') ...[
+                    // 1. Peta Pelacakan Real-Time Teknisi (Saat status == 'diterima' atau 'menuju_lokasi')
+                    if (order.normalizedStatus == 'diterima' ||
+                        order.normalizedStatus == 'menuju_lokasi') ...[
                       OrderTrackingMapCard(
                         key: ValueKey('tracking_map_${order.id}'),
                         order: order,
@@ -851,12 +799,10 @@ class CustomerActivityScreenState extends State<CustomerActivityScreen> {
     required CustomerOrderModel order,
     VoidCallback? onSheetUpdated,
   }) {
-    final isPaying = _payingOrderIds.contains(order.id);
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // A. Status Pembayaran / QRIS Card & Tombol Konfirmasi Pembayaran
+        // A. Informasi QRIS Statis (Menunggu konfirmasi teknisi) atau Status Lunas
         if (!order.isPaid) ...[
           Container(
             width: double.infinity,
@@ -940,41 +886,63 @@ class CustomerActivityScreenState extends State<CustomerActivityScreen> {
                   ),
                   textAlign: TextAlign.center,
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 10),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 9,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF0F9FF),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: const Color(0xFFBAE6FD)),
+                  ),
+                  child: const Row(
+                    children: [
+                      Icon(
+                        Icons.info_outline_rounded,
+                        size: 16,
+                        color: Color(0xFF0284C7),
+                      ),
+                      SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'Pembayaran QRIS statis akan dikonfirmasi oleh teknisi setelah Anda membayar.',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: Color(0xFF0369A1),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 10),
                 SizedBox(
                   width: double.infinity,
-                  child: ElevatedButton.icon(
-                    onPressed: isPaying
+                  child: OutlinedButton.icon(
+                    onPressed: _isLoading
                         ? null
-                        : () => _handlePayOrder(
-                              order: order,
+                        : () => _handleRefreshPaymentStatus(
                               onSheetUpdated: onSheetUpdated,
                             ),
-                    icon: isPaying
-                        ? const SizedBox(
-                            width: 16,
-                            height: 16,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                            ),
-                          )
-                        : const Icon(Icons.check_circle_outline_rounded, size: 18),
+                    icon: const Icon(Icons.refresh_rounded, size: 17),
                     label: const Text(
-                      'Konfirmasi Sudah Bayar',
+                      'Muat Ulang Status Pembayaran',
                       style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w800,
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF006699),
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(vertical: 12),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: const Color(0xFF006699),
+                      side: const BorderSide(color: Color(0xFFBAE6FD)),
+                      padding: const EdgeInsets.symmetric(vertical: 10),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
                       ),
-                      elevation: 0,
                     ),
                   ),
                 ),

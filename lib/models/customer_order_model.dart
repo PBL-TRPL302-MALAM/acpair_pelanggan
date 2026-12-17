@@ -89,11 +89,31 @@ class CustomerOrderModel {
           fallback;
     }
 
+    final Map<String, dynamic>? pembayaranMap =
+        json['pembayaran'] is Map<String, dynamic>
+            ? json['pembayaran'] as Map<String, dynamic>
+            : (json['pembayaran'] is Map
+                ? Map<String, dynamic>.from(json['pembayaran'] as Map)
+                : (json['payment'] is Map<String, dynamic>
+                    ? json['payment'] as Map<String, dynamic>
+                    : (json['payment'] is Map
+                        ? Map<String, dynamic>.from(json['payment'] as Map)
+                        : null)));
+
     final rawNamaTeknisi = json['nama_teknisi']?.toString().trim();
-    final rawMetode = json['metode_pembayaran']?.toString().trim();
-    final rawStatusBayar =
-        (json['status_pembayaran'] ?? json['payment_status'])?.toString().trim();
-    final rawTrxId = json['transaction_id']?.toString().trim();
+    final rawMetode =
+        (json['metode_pembayaran'] ?? pembayaranMap?['metode'])
+            ?.toString()
+            .trim();
+    final rawStatusBayar = (json['status_pembayaran'] ??
+            json['payment_status'] ??
+            pembayaranMap?['status'])
+        ?.toString()
+        .trim();
+    final rawTrxId =
+        (json['transaction_id'] ?? pembayaranMap?['transaction_id'])
+            ?.toString()
+            .trim();
     final Map<String, dynamic>? ratingMap =
         json['rating'] is Map<String, dynamic>
             ? json['rating'] as Map<String, dynamic>

@@ -7,7 +7,7 @@ import '../../../services/api_service.dart';
 import '../../../services/location_service.dart';
 
 /// Kartu peta pelacakan lokasi teknisi real-time pada bottom sheet Detail Pesanan
-/// saat pesanan berstatus `menuju_lokasi`.
+/// saat pesanan berstatus `diterima` atau `menuju_lokasi`.
 class OrderTrackingMapCard extends StatefulWidget {
   final CustomerOrderModel order;
   final Duration pollInterval;
@@ -16,9 +16,16 @@ class OrderTrackingMapCard extends StatefulWidget {
   const OrderTrackingMapCard({
     super.key,
     required this.order,
-    this.pollInterval = const Duration(seconds: 5),
+    this.pollInterval = const Duration(seconds: 30),
     this.onStatusChanged,
   });
+
+  /// Polling pelacakan hanya aktif saat pesanan berstatus `diterima` atau `menuju_lokasi`,
+  /// dan otomatis berhenti saat status menjadi `dikerjakan`, `selesai`, atau lainnya.
+  static bool isPollingEligibleStatus(String? status) {
+    final normalized = (status ?? '').trim().toLowerCase();
+    return normalized == 'diterima' || normalized == 'menuju_lokasi';
+  }
 
   @override
   State<OrderTrackingMapCard> createState() => _OrderTrackingMapCardState();
@@ -27,6 +34,7 @@ class OrderTrackingMapCard extends StatefulWidget {
 class _OrderTrackingMapCardState extends State<OrderTrackingMapCard> {
   final MapController _mapController = MapController();
   Timer? _pollTimer;
+  late String _currentStatus;
   bool _isMapReady = false;
   bool _isFetching = false;
   bool _isFetchingRoute = false;
@@ -51,6 +59,7 @@ class _OrderTrackingMapCardState extends State<OrderTrackingMapCard> {
   @override
   void initState() {
     super.initState();
+    _currentStatus = widget.order.normalizedStatus;
     if (_isValidCoord(widget.order.lokasiLat, widget.order.lokasiLng)) {
       _customerLat = widget.order.lokasiLat;
       _customerLng = widget.order.lokasiLng;
@@ -58,16 +67,37 @@ class _OrderTrackingMapCardState extends State<OrderTrackingMapCard> {
     _trackingJarakKm = widget.order.jarakTerdekatKm;
     _trackingEta = widget.order.estimasiEta;
 
-    _fetchTracking();
+    _syncPollingWithStatus(fetchImmediately: true);
+  }
+
+  void _startPolling() {
+    if (_pollTimer != null && _pollTimer!.isActive) return;
     _pollTimer = Timer.periodic(widget.pollInterval, (_) {
       _fetchTracking();
     });
+  }
+
+  void _stopPolling() {
+    _pollTimer?.cancel();
+    _pollTimer = null;
+  }
+
+  void _syncPollingWithStatus({bool fetchImmediately = false}) {
+    if (OrderTrackingMapCard.isPollingEligibleStatus(_currentStatus)) {
+      if (fetchImmediately) {
+        _fetchTracking();
+      }
+      _startPolling();
+    } else {
+      _stopPolling();
+    }
   }
 
   @override
   void didUpdateWidget(covariant OrderTrackingMapCard oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.order.id != oldWidget.order.id) {
+      _currentStatus = widget.order.normalizedStatus;
       _techLat = null;
       _techLng = null;
       _osrmRoutePoints = const [];
@@ -87,11 +117,17 @@ class _OrderTrackingMapCardState extends State<OrderTrackingMapCard> {
               : null;
       _trackingJarakKm = widget.order.jarakTerdekatKm;
       _trackingEta = widget.order.estimasiEta;
-      _fetchTracking();
-    } else if (_customerLat == null &&
-        _isValidCoord(widget.order.lokasiLat, widget.order.lokasiLng)) {
-      _customerLat = widget.order.lokasiLat;
-      _customerLng = widget.order.lokasiLng;
+      _syncPollingWithStatus(fetchImmediately: true);
+    } else {
+      if (widget.order.normalizedStatus != oldWidget.order.normalizedStatus) {
+        _currentStatus = widget.order.normalizedStatus;
+        _syncPollingWithStatus();
+      }
+      if (_customerLat == null &&
+          _isValidCoord(widget.order.lokasiLat, widget.order.lokasiLng)) {
+        _customerLat = widget.order.lokasiLat;
+        _customerLng = widget.order.lokasiLng;
+      }
     }
   }
 
@@ -112,6 +148,10 @@ class _OrderTrackingMapCardState extends State<OrderTrackingMapCard> {
   }
 
   Future<void> _fetchTracking() async {
+    if (!OrderTrackingMapCard.isPollingEligibleStatus(_currentStatus)) {
+      _stopPolling();
+      return;
+    }
     if (_isFetching || !mounted) return;
     setState(() => _isFetching = true);
 
@@ -162,10 +202,15 @@ class _OrderTrackingMapCardState extends State<OrderTrackingMapCard> {
           _customerLng!,
         );
       }
-      if (fetchedStatus != null &&
-          fetchedStatus.isNotEmpty &&
-          fetchedStatus != widget.order.normalizedStatus) {
-        widget.onStatusChanged?.call(fetchedStatus);
+      if (fetchedStatus != null && fetchedStatus.isNotEmpty) {
+        final bool statusChanged = fetchedStatus != _currentStatus;
+        _currentStatus = fetchedStatus;
+        if (!OrderTrackingMapCard.isPollingEligibleStatus(_currentStatus)) {
+          _stopPolling();
+        }
+        if (statusChanged || fetchedStatus != widget.order.normalizedStatus) {
+          widget.onStatusChanged?.call(fetchedStatus);
+        }
       }
     } else {
       // Tetap pertahankan posisi terakhir yang tersimpan tanpa error/crash
