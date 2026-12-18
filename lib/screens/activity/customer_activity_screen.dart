@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../models/customer_order_model.dart';
 import '../../models/temuan_tambahan_model.dart';
 import '../../services/api_service.dart';
+import '../../services/qris_image_saver.dart';
 import '../../theme/app_colors.dart';
 import '../home/widgets/home_top_bar.dart';
 import '../order/order_booking_wizard_screen.dart';
@@ -29,6 +30,7 @@ class CustomerActivityScreenState extends State<CustomerActivityScreen> {
   List<CustomerOrderModel> _orders = [];
   final Map<int, List<TemuanTambahanModel>> _temuanByOrder = {};
   final Set<int> _processingTemuanIds = {};
+  final Set<int> _savingQrisOrderIds = {};
   final Set<int> _ratedOrderIdsCache = {};
   final Map<int, int> _ratedScoresCache = {};
   final Map<int, String> _ratedUlasanCache = {};
@@ -219,6 +221,30 @@ class CustomerActivityScreenState extends State<CustomerActivityScreen> {
     await _fetchOrders();
     if (!mounted) return;
     onSheetUpdated?.call();
+  }
+
+  Future<void> _handleSaveQris({
+    required CustomerOrderModel order,
+    VoidCallback? onSheetUpdated,
+  }) async {
+    if (_savingQrisOrderIds.contains(order.id)) return;
+
+    setState(() => _savingQrisOrderIds.add(order.id));
+    onSheetUpdated?.call();
+
+    final result = await QrisImageSaver.captureAndSaveOrderQris(
+      context,
+      order,
+    );
+
+    if (!mounted) return;
+    setState(() => _savingQrisOrderIds.remove(order.id));
+    onSheetUpdated?.call();
+
+    _showSnack(
+      result.message,
+      backgroundColor: result.success ? AppColors.success : AppColors.error,
+    );
   }
 
   Future<bool> _handleSubmitRating({
@@ -860,25 +886,33 @@ class CustomerActivityScreenState extends State<CustomerActivityScreen> {
                 ),
                 const SizedBox(height: 12),
                 Container(
-                  width: 140,
-                  height: 140,
+                  width: 180,
+                  height: 180,
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
                     color: Colors.white,
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(14),
                     border: Border.all(color: const Color(0xFFCBD5E1)),
                   ),
-                  child: Center(
-                    child: Icon(
-                      Icons.qr_code_2_rounded,
-                      size: 120,
-                      color: const Color(0xFF0F172A),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(8),
+                    child: Image.asset(
+                      'assets/images/qris_acpair.jpeg',
+                      fit: BoxFit.contain,
+                      errorBuilder: (context, error, stackTrace) =>
+                          const Center(
+                        child: Icon(
+                          Icons.qr_code_2_rounded,
+                          size: 110,
+                          color: Color(0xFF0F172A),
+                        ),
+                      ),
                     ),
                   ),
                 ),
                 const SizedBox(height: 10),
                 const Text(
-                  'Gunakan mobile banking / e-wallet untuk scan QR di atas',
+                  'Scan & bayar sesuai nominal ke QRIS AcPair di atas melalui mobile banking atau e-wallet.',
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w500,
@@ -899,16 +933,20 @@ class CustomerActivityScreenState extends State<CustomerActivityScreen> {
                     border: Border.all(color: const Color(0xFFBAE6FD)),
                   ),
                   child: const Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Icon(
-                        Icons.info_outline_rounded,
-                        size: 16,
-                        color: Color(0xFF0284C7),
+                      Padding(
+                        padding: EdgeInsets.only(top: 1),
+                        child: Icon(
+                          Icons.info_outline_rounded,
+                          size: 16,
+                          color: Color(0xFF0284C7),
+                        ),
                       ),
                       SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          'Pembayaran QRIS statis akan dikonfirmasi oleh teknisi setelah Anda membayar.',
+                          'Status pembayaran akan dikonfirmasi manual oleh teknisi setelah Anda membayar. Jika mengalami kesulitan scan, pembayaran dan konfirmasi dapat dikoordinasikan langsung dengan teknisi.',
                           style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w600,
@@ -920,6 +958,48 @@ class CustomerActivityScreenState extends State<CustomerActivityScreen> {
                   ),
                 ),
                 const SizedBox(height: 10),
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton.icon(
+                    onPressed: _savingQrisOrderIds.contains(order.id)
+                        ? null
+                        : () => _handleSaveQris(
+                              order: order,
+                              onSheetUpdated: onSheetUpdated,
+                            ),
+                    icon: _savingQrisOrderIds.contains(order.id)
+                        ? const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              valueColor: AlwaysStoppedAnimation<Color>(
+                                Colors.white,
+                              ),
+                            ),
+                          )
+                        : const Icon(Icons.download_rounded, size: 17),
+                    label: Text(
+                      _savingQrisOrderIds.contains(order.id)
+                          ? 'Menyimpan QRIS...'
+                          : 'Simpan QRIS',
+                      style: const TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF006699),
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(vertical: 10),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      elevation: 0,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 8),
                 SizedBox(
                   width: double.infinity,
                   child: OutlinedButton.icon(

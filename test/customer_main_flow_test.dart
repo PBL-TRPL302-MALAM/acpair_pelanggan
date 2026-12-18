@@ -626,7 +626,7 @@ void main() {
           expect(find.text('Konfirmasi Sudah Bayar'), findsNothing);
           expect(
             find.text(
-              'Pembayaran QRIS statis akan dikonfirmasi oleh teknisi setelah Anda membayar.',
+              'Status pembayaran akan dikonfirmasi manual oleh teknisi setelah Anda membayar. Jika mengalami kesulitan scan, pembayaran dan konfirmasi dapat dikoordinasikan langsung dengan teknisi.',
             ),
             findsOneWidget,
           );
