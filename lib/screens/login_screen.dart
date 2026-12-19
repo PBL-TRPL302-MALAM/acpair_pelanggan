@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../services/api_service.dart';
 import '../theme/app_colors.dart';
+import '../utils/phone_number_formatter.dart';
 import '../widgets/whatsapp_input_field.dart';
 import 'auth/customer_register_screen.dart';
+import 'auth/forgot_pin_screen.dart';
 import 'main_navigation_shell.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -57,13 +59,15 @@ class _LoginScreenState extends State<LoginScreen> {
   Future<void> _handleLogin() async {
     if (_isLoading) return;
 
-    final phone = _phoneController.text.trim();
+    final rawPhone = _phoneController.text.trim();
     final pin = _pinController.text.trim();
 
-    if (phone.isEmpty) {
+    if (rawPhone.isEmpty) {
       _showErrorSnackBar('Silakan masukkan nomor WhatsApp Anda.');
       return;
     }
+
+    final phone = IndonesianPhoneNumberFormatter.toNormalized08(rawPhone);
 
     if (pin.length != 6 || !RegExp(r'^\d{6}$').hasMatch(pin)) {
       _showErrorSnackBar('Silakan masukkan 6 digit PIN keamanan Anda.');
@@ -401,7 +405,43 @@ class _LoginScreenState extends State<LoginScreen> {
                               ],
                             ),
                           ),
-                          const SizedBox(height: 10),
+                          Align(
+                            alignment: Alignment.centerRight,
+                            child: TextButton(
+                              onPressed: _isLoading
+                                  ? null
+                                  : () {
+                                      Navigator.of(context).push(
+                                        MaterialPageRoute(
+                                          settings: const RouteSettings(
+                                            name: ForgotPinScreen.routeName,
+                                          ),
+                                          builder: (_) => ForgotPinScreen(
+                                            initialPhone:
+                                                _phoneController.text.trim(),
+                                          ),
+                                        ),
+                                      );
+                                    },
+                              style: TextButton.styleFrom(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 4,
+                                  vertical: 4,
+                                ),
+                                minimumSize: Size.zero,
+                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                              ),
+                              child: const Text(
+                                'Lupa PIN?',
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.primaryBlue,
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 6),
 
                           // Hint Text with Green Icon
                           Row(

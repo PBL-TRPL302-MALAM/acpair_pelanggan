@@ -156,6 +156,7 @@ class ApiService {
   static Future<Map<String, dynamic>> registerPelanggan({
     required String nama,
     required String noTelepon,
+    String? email,
     required String pin,
     String? alamatDetail,
     double? lokasiLat,
@@ -167,6 +168,8 @@ class ApiService {
     final payload = <String, dynamic>{
       'nama': nama.trim(),
       'no_telepon': normalizedPhone,
+      if (email != null && email.trim().isNotEmpty)
+        'email': email.trim().toLowerCase(),
       'pin': pin.trim(),
       if (alamatDetail != null && alamatDetail.trim().isNotEmpty)
         'alamat_detail': alamatDetail.trim(),
@@ -214,6 +217,297 @@ class ApiService {
       return {
         'success': false,
         'message': 'Tidak dapat terhubung ke server. Periksa koneksi Anda.',
+      };
+    }
+  }
+
+  static int? _parseNonNegativeInt(dynamic value) {
+    if (value == null) return null;
+    final parsed = value is int
+        ? value
+        : (value is num ? value.toInt() : int.tryParse(value.toString().trim()));
+    return (parsed != null && parsed >= 0) ? parsed : null;
+  }
+
+  static Map<String, dynamic> _extractOtpSecurityMeta(
+    http.Response response,
+    Map<String, dynamic>? body,
+  ) {
+    final dynamic rawData = body?['data'];
+    final Map<String, dynamic>? dataMap =
+        rawData is Map<String, dynamic> ? rawData : body;
+
+    final int? ttlSeconds = _parseNonNegativeInt(
+      dataMap?['ttl_seconds'] ??
+          dataMap?['expires_in'] ??
+          dataMap?['ttl'] ??
+          body?['ttl_seconds'] ??
+          body?['expires_in'],
+    );
+    final int? retryAfterHeader = _parseNonNegativeInt(
+      response.headers['retry-after'],
+    );
+    final int? cooldownSeconds = _parseNonNegativeInt(
+          dataMap?['cooldown_seconds'] ??
+              dataMap?['retry_after'] ??
+              body?['cooldown_seconds'] ??
+              body?['retry_after'],
+        ) ??
+        retryAfterHeader;
+
+    final int? remainingAttempts = _parseNonNegativeInt(
+      dataMap?['remaining_attempts'] ??
+          dataMap?['sisa_percobaan'] ??
+          dataMap?['attempts_left'] ??
+          body?['remaining_attempts'] ??
+          body?['sisa_percobaan'] ??
+          body?['attempts_left'],
+    );
+
+    final int? lockSeconds = _parseNonNegativeInt(
+      dataMap?['lock_seconds'] ??
+          dataMap?['locked_seconds'] ??
+          dataMap?['lock_remaining_seconds'] ??
+          body?['lock_seconds'] ??
+          body?['locked_seconds'],
+    );
+
+    final bool isLocked = response.statusCode == 423 ||
+        dataMap?['is_locked'] == true ||
+        body?['is_locked'] == true ||
+        (lockSeconds != null && lockSeconds > 0);
+
+    return {
+      'ttl_seconds': ttlSeconds,
+      'cooldown_seconds': cooldownSeconds,
+      'remaining_attempts': remainingAttempts,
+      'lock_seconds': lockSeconds ?? (isLocked ? cooldownSeconds : null),
+      'is_locked': isLocked,
+      'expires_at': (dataMap?['expires_at'] ?? body?['expires_at'])?.toString(),
+    };
+  }
+
+  /// POST /auth/otp/send
+  static Future<Map<String, dynamic>> sendOtp({
+    String noTelepon = '',
+    String? email,
+    String purpose = 'register',
+  }) async {
+    final uri = Uri.parse('$baseUrl/auth/otp/send');
+    final normalizedPhone =
+        noTelepon.trim().isNotEmpty ? normalizePhone(noTelepon) : '';
+    final normalizedEmail = (email ?? '').trim().toLowerCase();
+    final payload = <String, dynamic>{
+      if (normalizedPhone.isNotEmpty) 'no_telepon': normalizedPhone,
+      if (normalizedEmail.isNotEmpty) 'email': normalizedEmail,
+      'purpose': purpose,
+    };
+
+    try {
+      final response = await client
+          .post(uri, headers: _defaultHeaders(), body: jsonEncode(payload))
+          .timeout(_timeout);
+
+      final body = _tryDecodeMap(response.body);
+      final meta = _extractOtpSecurityMeta(response, body);
+      final int? ttlSeconds = meta['ttl_seconds'] as int?;
+      final int? cooldownSeconds = meta['cooldown_seconds'] as int?;
+      final int? lockSeconds = meta['lock_seconds'] as int?;
+      final bool isLocked = meta['is_locked'] == true;
+
+      final isSuccess =
+          response.statusCode >= 200 &&
+          response.statusCode < 300 &&
+          (body == null || body['success'] != false);
+
+      if (isSuccess) {
+        return {
+          'success': true,
+          'message': (body?['message'] ?? 'Kode OTP berhasil dikirim.')
+              .toString(),
+          'ttl_seconds': ttlSeconds ?? cooldownSeconds ?? 60,
+          'cooldown_seconds': cooldownSeconds ?? ttlSeconds ?? 60,
+          'expires_at': meta['expires_at'],
+        };
+      }
+
+      var msg = _extractErrorMessage(
+        body,
+        isLocked
+            ? 'Permintaan OTP dikunci sementara. Silakan coba lagi nanti.'
+            : 'Gagal mengirim kode OTP (HTTP ${response.statusCode}).',
+      );
+      if (isLocked &&
+          lockSeconds != null &&
+          lockSeconds > 0 &&
+          !msg.toLowerCase().contains('detik')) {
+        msg = '$msg ($lockSeconds detik)';
+      } else if (!isLocked &&
+          cooldownSeconds != null &&
+          cooldownSeconds > 0 &&
+          !msg.toLowerCase().contains('detik')) {
+        msg = '$msg Tunggu $cooldownSeconds detik.';
+      }
+
+      return {
+        'success': false,
+        'statusCode': response.statusCode,
+        'message': msg,
+        if (cooldownSeconds != null || ttlSeconds != null)
+          'cooldown_seconds': cooldownSeconds ?? ttlSeconds,
+        if (isLocked) 'is_locked': true,
+        if (lockSeconds != null) 'lock_seconds': lockSeconds,
+      };
+    } on TimeoutException {
+      return {
+        'success': false,
+        'message': 'Waktu koneksi habis saat mengirim kode OTP.',
+      };
+    } catch (_) {
+      return {
+        'success': false,
+        'message': 'Tidak dapat terhubung ke server untuk mengirim OTP.',
+      };
+    }
+  }
+
+  /// POST /auth/otp/verify
+  static Future<Map<String, dynamic>> verifyOtp({
+    String noTelepon = '',
+    String? email,
+    required String otp,
+    String purpose = 'register',
+  }) async {
+    final uri = Uri.parse('$baseUrl/auth/otp/verify');
+    final normalizedPhone =
+        noTelepon.trim().isNotEmpty ? normalizePhone(noTelepon) : '';
+    final normalizedEmail = (email ?? '').trim().toLowerCase();
+    final payload = <String, dynamic>{
+      if (normalizedPhone.isNotEmpty) 'no_telepon': normalizedPhone,
+      if (normalizedEmail.isNotEmpty) 'email': normalizedEmail,
+      'otp': otp.trim(),
+      'purpose': purpose,
+    };
+
+    try {
+      final response = await client
+          .post(uri, headers: _defaultHeaders(), body: jsonEncode(payload))
+          .timeout(_timeout);
+
+      final body = _tryDecodeMap(response.body);
+      final meta = _extractOtpSecurityMeta(response, body);
+      final isSuccess =
+          response.statusCode >= 200 &&
+          response.statusCode < 300 &&
+          (body == null || body['success'] != false);
+
+      if (isSuccess) {
+        return {
+          'success': true,
+          'message': (body?['message'] ?? 'Verifikasi OTP berhasil.')
+              .toString(),
+          'data': body?['data'],
+        };
+      }
+
+      final int? remainingAttempts = meta['remaining_attempts'] as int?;
+      final int? lockSeconds = meta['lock_seconds'] as int?;
+      final bool isLocked = meta['is_locked'] == true;
+
+      var msg = _extractErrorMessage(
+        body,
+        isLocked
+            ? 'Verifikasi OTP dikunci sementara karena terlalu banyak percobaan.'
+            : 'Kode OTP tidak valid atau sudah kedaluwarsa.',
+      );
+
+      if (isLocked &&
+          lockSeconds != null &&
+          lockSeconds > 0 &&
+          !msg.toLowerCase().contains('detik')) {
+        msg = '$msg Coba lagi dalam $lockSeconds detik.';
+      } else if (!isLocked &&
+          remainingAttempts != null &&
+          !msg.toLowerCase().contains('percobaan')) {
+        msg = '$msg (Sisa percobaan: $remainingAttempts kali)';
+      }
+
+      return {
+        'success': false,
+        'statusCode': response.statusCode,
+        'message': msg,
+        if (remainingAttempts != null) 'remaining_attempts': remainingAttempts,
+        if (isLocked) 'is_locked': true,
+        if (lockSeconds != null) 'lock_seconds': lockSeconds,
+      };
+    } on TimeoutException {
+      return {
+        'success': false,
+        'message': 'Waktu koneksi habis saat memverifikasi OTP.',
+      };
+    } catch (_) {
+      return {
+        'success': false,
+        'message': 'Tidak dapat terhubung ke server untuk verifikasi OTP.',
+      };
+    }
+  }
+
+  /// POST /auth/pin/reset
+  static Future<Map<String, dynamic>> resetPin({
+    String noTelepon = '',
+    required String email,
+    required String otp,
+    required String newPin,
+    required String newPinConfirmation,
+  }) async {
+    final uri = Uri.parse('$baseUrl/auth/pin/reset');
+    final normalizedPhone =
+        noTelepon.trim().isNotEmpty ? normalizePhone(noTelepon) : '';
+    final payload = <String, dynamic>{
+      if (normalizedPhone.isNotEmpty) 'no_telepon': normalizedPhone,
+      'email': email.trim().toLowerCase(),
+      'otp': otp.trim(),
+      'pin': newPin.trim(),
+      'pin_confirmation': newPinConfirmation.trim(),
+      'role': 'pelanggan',
+    };
+
+    try {
+      final response = await client
+          .post(uri, headers: _defaultHeaders(), body: jsonEncode(payload))
+          .timeout(_timeout);
+
+      final body = _tryDecodeMap(response.body);
+      final isSuccess =
+          response.statusCode >= 200 &&
+          response.statusCode < 300 &&
+          (body == null || body['success'] != false);
+
+      if (isSuccess) {
+        return {
+          'success': true,
+          'message': (body?['message'] ?? 'PIN berhasil diperbarui. Silakan masuk.')
+              .toString(),
+        };
+      }
+
+      return {
+        'success': false,
+        'message': _extractErrorMessage(
+          body,
+          'Gagal memperbarui PIN (HTTP ${response.statusCode}).',
+        ),
+      };
+    } on TimeoutException {
+      return {
+        'success': false,
+        'message': 'Waktu koneksi habis saat memperbarui PIN.',
+      };
+    } catch (_) {
+      return {
+        'success': false,
+        'message': 'Tidak dapat terhubung ke server untuk memperbarui PIN.',
       };
     }
   }

@@ -3,21 +3,23 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import '../../services/api_service.dart';
 import '../../services/location_service.dart';
+import '../../services/registration_draft_service.dart';
 import '../../theme/app_colors.dart';
 import '../../widgets/interactive_map_preview.dart';
-import '../../widgets/otp_modal_sheet.dart';
-import '../login_screen.dart';
+import 'registration_otp_screen.dart';
 
 class LocationConfirmationScreen extends StatefulWidget {
   final String customerName;
   final String customerPhone;
   final String customerPin;
+  final String? customerEmail;
 
   const LocationConfirmationScreen({
     super.key,
     required this.customerName,
     required this.customerPhone,
     required this.customerPin,
+    this.customerEmail,
   });
 
   @override
@@ -170,67 +172,57 @@ class _LocationConfirmationScreenState
 
     if (!mounted) return;
 
-    // Langkah 3: Buka Modal OTP (kode 123456 valid tanpa Firebase)
-    // Teruskan alamat_detail, lokasi_lat, lokasi_lng bersama nama, no_telepon, dan pin ke POST /auth/register/pelanggan
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      isDismissible: false,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) => OtpModalSheet(
-        phoneNumber: widget.customerPhone,
-        submitButtonText: 'Verifikasi & Daftar',
-        alamatDetail: alamatDetail,
-        lokasiLat: lokasiLat,
-        lokasiLng: lokasiLng,
-        onOtpVerified: (_) async {
-          if (mounted) setState(() => _isLoading = true);
-          final result = await ApiService.registerPelanggan(
-            nama: widget.customerName,
-            noTelepon: widget.customerPhone,
-            pin: widget.customerPin,
-            alamatDetail: alamatDetail,
-            lokasiLat: lokasiLat,
-            lokasiLng: lokasiLng,
-          );
-          if (mounted) setState(() => _isLoading = false);
+    // Langkah 3: Simpan draft registrasi & kirim OTP awal via POST /api/auth/otp/send,
+    // lalu buka halaman/route verifikasi OTP terpisah (aman saat user pindah ke app email/WA).
+    setState(() => _isLoading = true);
 
-          if (ctx.mounted) {
-            Navigator.of(ctx).pop();
-          }
-          if (!mounted) return;
+    var draft = RegistrationDraft(
+      nama: widget.customerName,
+      noTelepon: widget.customerPhone,
+      email: widget.customerEmail,
+      pin: widget.customerPin,
+      alamatDetail: alamatDetail,
+      lokasiLat: lokasiLat,
+      lokasiLng: lokasiLng,
+    );
+    await RegistrationDraftService.saveDraft(draft);
 
-          final message = (result['message'] ?? '').toString();
-          if (result['success'] == true) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(
-                  message.isNotEmpty
-                      ? message
-                      : 'Pendaftaran berhasil! Silakan masuk dengan akun Anda.',
-                ),
-                backgroundColor: AppColors.success,
-                behavior: SnackBarBehavior.floating,
-              ),
-            );
-            Navigator.of(context).pushAndRemoveUntil(
-              MaterialPageRoute(builder: (_) => const LoginScreen()),
-              (route) => false,
-            );
-          } else {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(
-                  message.isNotEmpty
-                      ? message
-                      : 'Registrasi gagal. Silakan coba lagi.',
-                ),
-                backgroundColor: AppColors.error,
-                behavior: SnackBarBehavior.floating,
-              ),
-            );
-          }
-        },
+    final otpRes = await ApiService.sendOtp(
+      noTelepon: widget.customerPhone,
+      email: widget.customerEmail,
+      purpose: 'register',
+    );
+
+    if (!mounted) return;
+    setState(() => _isLoading = false);
+
+    final int? ttlSeconds =
+        (otpRes['cooldown_seconds'] ?? otpRes['ttl_seconds']) as int?;
+    if (ttlSeconds != null && ttlSeconds > 0) {
+      draft = draft.copyWith(
+        otpExpiresAtEpochMs:
+            RegistrationDraftService.computeExpiryEpochMsFromTtl(ttlSeconds),
+      );
+      await RegistrationDraftService.saveDraft(draft);
+    }
+
+    if (!mounted) return;
+
+    if (otpRes['success'] != true) {
+      final msg = (otpRes['message'] ?? 'Gagal mengirim kode OTP.').toString();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(msg),
+          backgroundColor: AppColors.error,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
+
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        settings: const RouteSettings(name: RegistrationOtpScreen.routeName),
+        builder: (_) => RegistrationOtpScreen(draft: draft),
       ),
     );
   }

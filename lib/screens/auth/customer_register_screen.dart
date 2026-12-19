@@ -19,6 +19,7 @@ class CustomerRegisterScreen extends StatefulWidget {
 class _CustomerRegisterScreenState extends State<CustomerRegisterScreen> {
   late final TextEditingController _nameController;
   late final TextEditingController _phoneController;
+  final TextEditingController _emailController = TextEditingController();
   final TextEditingController _pinController = TextEditingController();
   bool _obscurePin = true;
 
@@ -37,6 +38,7 @@ class _CustomerRegisterScreenState extends State<CustomerRegisterScreen> {
   void dispose() {
     _nameController.dispose();
     _phoneController.dispose();
+    _emailController.dispose();
     _pinController.dispose();
     super.dispose();
   }
@@ -54,6 +56,7 @@ class _CustomerRegisterScreenState extends State<CustomerRegisterScreen> {
   void _handleSubmit() {
     final name = _nameController.text.trim();
     final rawPhone = _phoneController.text.trim();
+    final email = _emailController.text.trim().toLowerCase();
     final pin = _pinController.text.trim();
 
     if (name.isEmpty) {
@@ -73,6 +76,15 @@ class _CustomerRegisterScreenState extends State<CustomerRegisterScreen> {
       return;
     }
 
+    if (email.isEmpty) {
+      _showError('Silakan masukkan alamat email untuk verifikasi OTP.');
+      return;
+    }
+    if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email)) {
+      _showError('Format alamat email tidak valid.');
+      return;
+    }
+
     // Normalisasi format no_telepon menjadi 08... agar konsisten dengan database dan login
     final normalizedPhone =
         IndonesianPhoneNumberFormatter.toNormalized08(rawPhone);
@@ -88,6 +100,7 @@ class _CustomerRegisterScreenState extends State<CustomerRegisterScreen> {
         builder: (_) => LocationConfirmationScreen(
           customerName: name,
           customerPhone: normalizedPhone,
+          customerEmail: email,
           customerPin: pin,
         ),
       ),
@@ -388,6 +401,90 @@ class _CustomerRegisterScreenState extends State<CustomerRegisterScreen> {
                         ),
                       ),
                     ],
+                  ),
+                  const SizedBox(height: 22),
+
+                  // Form Input 2b: Email Wajib untuk Verifikasi OTP Registrasi
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: RichText(
+                      text: const TextSpan(
+                        style: TextStyle(
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.textHeadline,
+                        ),
+                        children: [
+                          TextSpan(text: 'Email (Verifikasi OTP) '),
+                          TextSpan(
+                            text: '*',
+                            style: TextStyle(color: Color(0xFFEF4444)),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+
+                  Container(
+                    width: double.infinity,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: const Color(0xFFE2E8F0)),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: Color(0x05000000),
+                          blurRadius: 8,
+                          offset: Offset(0, 2),
+                        ),
+                      ],
+                    ),
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.email_outlined,
+                          color: Color(0xFF64748B),
+                          size: 22,
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: TextField(
+                            key: const ValueKey('register_email_field'),
+                            controller: _emailController,
+                            keyboardType: TextInputType.emailAddress,
+                            autocorrect: false,
+                            style: const TextStyle(
+                              fontSize: 15.5,
+                              fontWeight: FontWeight.w600,
+                              color: Color(0xFF0F172A),
+                            ),
+                            decoration: const InputDecoration(
+                              hintText: 'cth. budi@email.com',
+                              hintStyle: TextStyle(
+                                fontSize: 15,
+                                color: Color(0xFF94A3B8),
+                              ),
+                              border: InputBorder.none,
+                              contentPadding: EdgeInsets.symmetric(vertical: 16),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  const Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      'Kode OTP dikirim ke email ini. Login harian tetap memakai nomor telepon & PIN.',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: Color(0xFF64748B),
+                        height: 1.3,
+                      ),
+                    ),
                   ),
                   const SizedBox(height: 22),
 
