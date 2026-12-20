@@ -1,7 +1,9 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../services/api_service.dart';
 import '../../services/registration_draft_service.dart';
@@ -24,6 +26,7 @@ class ForgotPinScreen extends StatefulWidget {
 class _ForgotPinScreenState extends State<ForgotPinScreen>
     with WidgetsBindingObserver {
   static const int _otpLength = 6;
+  static const String _keyForgotPinDraft = 'forgot_pin_draft_v1';
 
   final TextEditingController _emailController = TextEditingController();
   late final TextEditingController _phoneController;
@@ -47,6 +50,7 @@ class _ForgotPinScreenState extends State<ForgotPinScreen>
   bool _obscureConfirmPin = true;
   String? _errorMessage;
   String _verifiedOtp = '';
+  String? _otpVerifiedToken;
 
   @override
   void initState() {
@@ -57,6 +61,84 @@ class _ForgotPinScreenState extends State<ForgotPinScreen>
           ? IndonesianPhoneNumberFormatter.format(widget.initialPhone!.trim())
           : '',
     );
+    _restoreDraft();
+  }
+
+  Future<void> _restoreDraft() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(_keyForgotPinDraft);
+      if (raw == null || raw.trim().isEmpty || !mounted) return;
+      final decoded = jsonDecode(raw);
+      if (decoded is! Map) return;
+      final map = Map<String, dynamic>.from(decoded);
+
+      final savedEmail = (map['email'] ?? '').toString().trim();
+      final savedPhone = (map['no_telepon'] ?? '').toString().trim();
+      final savedStepName = (map['step'] ?? '').toString();
+      final savedExpiry = (map['otp_expires_at_epoch_ms'] as num?)?.toInt();
+      final savedLock = (map['otp_locked_until_epoch_ms'] as num?)?.toInt();
+      final savedOtp = (map['otp_input'] ?? '').toString();
+      final savedVerifiedOtp = (map['verified_otp'] ?? '').toString();
+      final savedToken = (map['otp_verified_token'] ?? '').toString().trim();
+
+      if (savedEmail.isNotEmpty) _emailController.text = savedEmail;
+      if (savedPhone.isNotEmpty && _phoneController.text.trim().isEmpty) {
+        _phoneController.text = IndonesianPhoneNumberFormatter.format(savedPhone);
+      }
+      final digits = savedOtp.replaceAll(RegExp(r'\D'), '');
+      for (int i = 0; i < _otpLength && i < digits.length; i++) {
+        _otpControllers[i].text = digits[i];
+      }
+
+      _ForgotPinStep restoredStep = _ForgotPinStep.enterEmail;
+      if (savedStepName == _ForgotPinStep.resetPin.name &&
+          savedToken.isNotEmpty &&
+          savedVerifiedOtp.length == _otpLength) {
+        restoredStep = _ForgotPinStep.resetPin;
+      } else if (savedStepName == _ForgotPinStep.verifyOtp.name ||
+          savedExpiry != null) {
+        restoredStep = _ForgotPinStep.verifyOtp;
+      }
+
+      setState(() {
+        _step = restoredStep;
+        _otpExpiresAtEpochMs = savedExpiry;
+        _otpLockedUntilEpochMs = savedLock;
+        _verifiedOtp = savedVerifiedOtp;
+        _otpVerifiedToken = savedToken.isNotEmpty ? savedToken : null;
+      });
+      _syncRemainingFromExpiry();
+    } catch (_) {}
+  }
+
+  Future<void> _saveDraft() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(
+        _keyForgotPinDraft,
+        jsonEncode({
+          'email': _normalizedEmail,
+          'no_telepon': _normalizedPhone,
+          'step': _step.name,
+          if (_otpExpiresAtEpochMs != null)
+            'otp_expires_at_epoch_ms': _otpExpiresAtEpochMs,
+          if (_otpLockedUntilEpochMs != null)
+            'otp_locked_until_epoch_ms': _otpLockedUntilEpochMs,
+          'otp_input': _otpCode,
+          if (_verifiedOtp.isNotEmpty) 'verified_otp': _verifiedOtp,
+          if (_otpVerifiedToken != null && _otpVerifiedToken!.isNotEmpty)
+            'otp_verified_token': _otpVerifiedToken,
+        }),
+      );
+    } catch (_) {}
+  }
+
+  Future<void> _clearDraft() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(_keyForgotPinDraft);
+    } catch (_) {}
   }
 
   @override
@@ -78,7 +160,10 @@ class _ForgotPinScreenState extends State<ForgotPinScreen>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed &&
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.inactive) {
+      _saveDraft();
+    } else if (state == AppLifecycleState.resumed &&
         _step == _ForgotPinStep.verifyOtp) {
       _syncRemainingFromExpiry();
     }
@@ -136,11 +221,16 @@ class _ForgotPinScreenState extends State<ForgotPinScreen>
     if (isResend && _remainingSeconds > 0) return;
 
     final email = _normalizedEmail;
-    if (email.isEmpty) {
-      setState(() => _errorMessage = 'Silakan masukkan alamat email terdaftar.');
+    final phone = _normalizedPhone;
+    if (email.isEmpty && phone.isEmpty) {
+      setState(
+        () => _errorMessage =
+            'Silakan masukkan alamat email atau nomor WhatsApp terdaftar.',
+      );
       return;
     }
-    if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email)) {
+    if (email.isNotEmpty &&
+        !RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email)) {
       setState(() => _errorMessage = 'Format alamat email tidak valid.');
       return;
     }
@@ -169,11 +259,15 @@ class _ForgotPinScreenState extends State<ForgotPinScreen>
       _otpExpiresAtEpochMs =
           RegistrationDraftService.computeExpiryEpochMsFromTtl(effectiveTtl);
       _otpLockedUntilEpochMs = null;
+      _otpVerifiedToken = null;
+      _verifiedOtp = '';
       setState(() {
         _isLoading = false;
         _step = _ForgotPinStep.verifyOtp;
       });
       _syncRemainingFromExpiry();
+      await _saveDraft();
+      if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -235,11 +329,17 @@ class _ForgotPinScreenState extends State<ForgotPinScreen>
 
     if (res['success'] == true) {
       _countdownTimer?.cancel();
+      final token =
+          (res['otp_verified_token'] ?? res['verification_token'])
+              ?.toString()
+              .trim();
       setState(() {
         _isLoading = false;
         _verifiedOtp = code;
+        _otpVerifiedToken = (token != null && token.isNotEmpty) ? token : null;
         _step = _ForgotPinStep.resetPin;
       });
+      await _saveDraft();
     } else {
       final bool isLocked = res['is_locked'] == true;
       final int? lockSeconds = res['lock_seconds'] as int?;
@@ -247,18 +347,32 @@ class _ForgotPinScreenState extends State<ForgotPinScreen>
         _otpLockedUntilEpochMs =
             RegistrationDraftService.computeExpiryEpochMsFromTtl(lockSeconds);
         _syncRemainingFromExpiry();
+        await _saveDraft();
       }
+      if (!mounted) return;
+      final rawMsg = (res['message'] ?? '').toString().trim();
+      final statusCode = res['statusCode'];
+      final displayMsg = rawMsg.isNotEmpty
+          ? ((statusCode != null && !rawMsg.contains('HTTP'))
+              ? '[HTTP $statusCode] $rawMsg'
+              : rawMsg)
+          : 'Verifikasi OTP gagal${statusCode != null ? ' (HTTP $statusCode)' : ''}.';
       setState(() {
         _isLoading = false;
-        _errorMessage = (res['message'] ??
-                'Kode OTP tidak valid atau sudah kedaluwarsa.')
-            .toString();
+        _errorMessage = displayMsg;
       });
     }
   }
 
   Future<void> _handleResetPin() async {
     if (_isLoading) return;
+    if (_verifiedOtp.length != _otpLength) {
+      setState(() {
+        _step = _ForgotPinStep.verifyOtp;
+        _errorMessage = 'Selesaikan verifikasi OTP 6 digit terlebih dahulu.';
+      });
+      return;
+    }
 
     final newPin = _newPinController.text.trim();
     final confirmPin = _confirmPinController.text.trim();
@@ -283,6 +397,7 @@ class _ForgotPinScreenState extends State<ForgotPinScreen>
       noTelepon: _normalizedPhone,
       email: _normalizedEmail,
       otp: _verifiedOtp,
+      otpVerifiedToken: _otpVerifiedToken,
       newPin: newPin,
       newPinConfirmation: confirmPin,
     );
@@ -292,6 +407,8 @@ class _ForgotPinScreenState extends State<ForgotPinScreen>
     setState(() => _isLoading = false);
 
     if (res['success'] == true) {
+      await _clearDraft();
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
@@ -304,9 +421,15 @@ class _ForgotPinScreenState extends State<ForgotPinScreen>
       );
       Navigator.of(context).pop(true);
     } else {
+      final rawMsg = (res['message'] ?? '').toString().trim();
+      final statusCode = res['statusCode'];
+      final displayMsg = rawMsg.isNotEmpty
+          ? ((statusCode != null && !rawMsg.contains('HTTP'))
+              ? '[HTTP $statusCode] $rawMsg'
+              : rawMsg)
+          : 'Gagal memperbarui PIN${statusCode != null ? ' (HTTP $statusCode)' : ''}.';
       setState(() {
-        _errorMessage =
-            (res['message'] ?? 'Gagal memperbarui PIN.').toString();
+        _errorMessage = displayMsg;
       });
     }
   }
@@ -593,6 +716,7 @@ class _ForgotPinScreenState extends State<ForgotPinScreen>
                   if (_errorMessage != null) {
                     setState(() => _errorMessage = null);
                   }
+                  _saveDraft();
                   if (val.isNotEmpty && idx < _otpLength - 1) {
                     _otpFocusNodes[idx + 1].requestFocus();
                   } else if (val.isEmpty && idx > 0) {

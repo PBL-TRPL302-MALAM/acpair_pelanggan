@@ -39,7 +39,11 @@ void main() {
       if (request.method == 'POST' &&
           request.url.path.endsWith('/auth/otp/verify')) {
         return http.Response(
-          jsonEncode({'success': true, 'message': 'OTP valid'}),
+          jsonEncode({
+            'success': true,
+            'message': 'OTP valid',
+            'otp_verified_token': 'reset-pin-verified-token-777',
+          }),
           200,
         );
       }
@@ -98,8 +102,13 @@ void main() {
     expect(paths[1], endsWith('/auth/otp/verify'));
     expect(paths[2], endsWith('/auth/pin/reset'));
     expect(resetPayload?['email'], 'budi@example.com');
+    expect(resetPayload?['role'], 'pelanggan');
+    expect(resetPayload?['purpose'], 'reset_pin');
     expect(resetPayload?['otp'], '112233');
+    expect(resetPayload?['otp_verified_token'], 'reset-pin-verified-token-777');
     expect(resetPayload?['pin'], '654321');
+    expect(resetPayload?['pin_baru'], '654321');
     expect(resetPayload?['pin_confirmation'], '654321');
+    expect(resetPayload?['pin_baru_confirmation'], '654321');
   });
 }

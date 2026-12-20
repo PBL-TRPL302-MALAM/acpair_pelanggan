@@ -158,9 +158,12 @@ class ApiService {
     required String noTelepon,
     String? email,
     required String pin,
+    String role = 'pelanggan',
     String? alamatDetail,
     double? lokasiLat,
     double? lokasiLng,
+    String? otp,
+    String? otpVerificationToken,
   }) async {
     final uri = Uri.parse('$baseUrl/auth/register/pelanggan');
     final normalizedPhone = normalizePhone(noTelepon);
@@ -171,10 +174,18 @@ class ApiService {
       if (email != null && email.trim().isNotEmpty)
         'email': email.trim().toLowerCase(),
       'pin': pin.trim(),
+      'role': role,
       if (alamatDetail != null && alamatDetail.trim().isNotEmpty)
         'alamat_detail': alamatDetail.trim(),
       'lokasi_lat': ?lokasiLat,
       'lokasi_lng': ?lokasiLng,
+      if (otp != null && otp.trim().isNotEmpty) 'otp': otp.trim(),
+      if (otpVerificationToken != null &&
+          otpVerificationToken.trim().isNotEmpty) ...{
+        'otp_verified_token': otpVerificationToken.trim(),
+        'otp_verification_token': otpVerificationToken.trim(),
+        'verification_token': otpVerificationToken.trim(),
+      },
     };
 
     try {
@@ -201,12 +212,16 @@ class ApiService {
         };
       }
 
+      final regErrorMsg = _extractErrorMessage(
+        body,
+        response.body.trim().isNotEmpty
+            ? response.body.trim()
+            : 'Registrasi gagal (HTTP ${response.statusCode}).',
+      );
       return {
         'success': false,
-        'message': _extractErrorMessage(
-          body,
-          'Registrasi gagal (HTTP ${response.statusCode}).',
-        ),
+        'statusCode': response.statusCode,
+        'message': '[HTTP ${response.statusCode}] $regErrorMsg',
       };
     } on TimeoutException {
       return {
@@ -292,6 +307,7 @@ class ApiService {
     String noTelepon = '',
     String? email,
     String purpose = 'register',
+    String role = 'pelanggan',
   }) async {
     final uri = Uri.parse('$baseUrl/auth/otp/send');
     final normalizedPhone =
@@ -301,6 +317,7 @@ class ApiService {
       if (normalizedPhone.isNotEmpty) 'no_telepon': normalizedPhone,
       if (normalizedEmail.isNotEmpty) 'email': normalizedEmail,
       'purpose': purpose,
+      'role': role,
     };
 
     try {
@@ -377,6 +394,7 @@ class ApiService {
     String? email,
     required String otp,
     String purpose = 'register',
+    String role = 'pelanggan',
   }) async {
     final uri = Uri.parse('$baseUrl/auth/otp/verify');
     final normalizedPhone =
@@ -387,6 +405,7 @@ class ApiService {
       if (normalizedEmail.isNotEmpty) 'email': normalizedEmail,
       'otp': otp.trim(),
       'purpose': purpose,
+      'role': role,
     };
 
     try {
@@ -402,11 +421,29 @@ class ApiService {
           (body == null || body['success'] != false);
 
       if (isSuccess) {
+        final dynamic rawData = body?['data'];
+        final Map<String, dynamic>? dataMap =
+            rawData is Map<String, dynamic> ? rawData : body;
+        final rawToken = (dataMap?['otp_verified_token'] ??
+                body?['otp_verified_token'] ??
+                dataMap?['otp_verification_token'] ??
+                dataMap?['verification_token'] ??
+                dataMap?['otp_token'] ??
+                dataMap?['token'] ??
+                body?['otp_verification_token'] ??
+                body?['verification_token'] ??
+                body?['otp_token'])
+            ?.toString()
+            .trim();
         return {
           'success': true,
           'message': (body?['message'] ?? 'Verifikasi OTP berhasil.')
               .toString(),
           'data': body?['data'],
+          if (rawToken != null && rawToken.isNotEmpty) ...{
+            'otp_verified_token': rawToken,
+            'verification_token': rawToken,
+          },
         };
       }
 
@@ -416,9 +453,9 @@ class ApiService {
 
       var msg = _extractErrorMessage(
         body,
-        isLocked
-            ? 'Verifikasi OTP dikunci sementara karena terlalu banyak percobaan.'
-            : 'Kode OTP tidak valid atau sudah kedaluwarsa.',
+        response.body.trim().isNotEmpty
+            ? response.body.trim()
+            : 'HTTP ${response.statusCode}',
       );
 
       if (isLocked &&
@@ -435,7 +472,7 @@ class ApiService {
       return {
         'success': false,
         'statusCode': response.statusCode,
-        'message': msg,
+        'message': '[HTTP ${response.statusCode}] $msg',
         if (remainingAttempts != null) 'remaining_attempts': remainingAttempts,
         if (isLocked) 'is_locked': true,
         if (lockSeconds != null) 'lock_seconds': lockSeconds,
@@ -458,19 +495,32 @@ class ApiService {
     String noTelepon = '',
     required String email,
     required String otp,
+    String? otpVerifiedToken,
     required String newPin,
     required String newPinConfirmation,
+    String role = 'pelanggan',
+    String purpose = 'reset_pin',
   }) async {
     final uri = Uri.parse('$baseUrl/auth/pin/reset');
     final normalizedPhone =
         noTelepon.trim().isNotEmpty ? normalizePhone(noTelepon) : '';
+    final normalizedEmail = email.trim().toLowerCase();
+    final cleanToken = (otpVerifiedToken ?? '').trim();
     final payload = <String, dynamic>{
       if (normalizedPhone.isNotEmpty) 'no_telepon': normalizedPhone,
-      'email': email.trim().toLowerCase(),
+      if (normalizedEmail.isNotEmpty) 'email': normalizedEmail,
       'otp': otp.trim(),
       'pin': newPin.trim(),
+      'pin_baru': newPin.trim(),
       'pin_confirmation': newPinConfirmation.trim(),
-      'role': 'pelanggan',
+      'pin_baru_confirmation': newPinConfirmation.trim(),
+      'role': role,
+      'purpose': purpose,
+      if (cleanToken.isNotEmpty) ...{
+        'otp_verified_token': cleanToken,
+        'otp_verification_token': cleanToken,
+        'verification_token': cleanToken,
+      },
     };
 
     try {
@@ -492,12 +542,16 @@ class ApiService {
         };
       }
 
+      final resetMsg = _extractErrorMessage(
+        body,
+        response.body.trim().isNotEmpty
+            ? response.body.trim()
+            : 'Gagal memperbarui PIN.',
+      );
       return {
         'success': false,
-        'message': _extractErrorMessage(
-          body,
-          'Gagal memperbarui PIN (HTTP ${response.statusCode}).',
-        ),
+        'statusCode': response.statusCode,
+        'message': '[HTTP ${response.statusCode}] $resetMsg',
       };
     } on TimeoutException {
       return {

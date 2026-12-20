@@ -59,6 +59,15 @@ void main() {
   });
 
   group('RegistrationOtpScreen', () {
+    void simulateAppBackgroundAndResume(WidgetTester tester) {
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    }
+
     testWidgets('tidak me-reset OTP atau memanggil send saat app resume, dan kirim ulang memanggil POST /auth/otp/send',
         (WidgetTester tester) async {
       int sendCalls = 0;
@@ -87,7 +96,7 @@ void main() {
         lokasiLat: 1.1189,
         lokasiLng: 104.0041,
         otpExpiresAtEpochMs:
-            RegistrationDraftService.computeExpiryEpochMsFromTtl(2),
+            RegistrationDraftService.computeExpiryEpochMsFromTtl(1),
       );
 
       await tester.pumpWidget(
@@ -105,9 +114,8 @@ void main() {
       await tester.enterText(find.byKey(const ValueKey('reg_otp_field_1')), '8');
       await tester.pump();
 
-      // Simulasikan app paused -> resumed
-      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
-      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      // Simulasikan siklus hidup penuh: inactive -> hidden -> paused -> hidden -> inactive -> resumed
+      simulateAppBackgroundAndResume(tester);
       await tester.pump();
 
       // OTP yang sudah diketik tetap utuh dan tidak memicu sendOtp
@@ -121,8 +129,11 @@ void main() {
         '8',
       );
 
-      // Tunggu cooldown 2 detik habis lalu tekan Kirim Ulang OTP
-      await tester.pump(const Duration(seconds: 3));
+      // Tunggu cooldown 1 detik habis secara real-time lalu tekan Kirim Ulang OTP
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 1150)),
+      );
+      await tester.pump(const Duration(seconds: 1));
       await tester.tap(find.text('Kirim Ulang OTP'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 50));
@@ -143,7 +154,11 @@ void main() {
             request.url.path.endsWith('/auth/otp/verify')) {
           verifyBody = jsonDecode(request.body) as Map<String, dynamic>;
           return http.Response(
-            jsonEncode({'success': true, 'message': 'OTP valid'}),
+            jsonEncode({
+              'success': true,
+              'message': 'OTP valid',
+              'data': {'otp_verification_token': 'proof-otp-999'},
+            }),
             200,
           );
         }
@@ -195,8 +210,87 @@ void main() {
       expect(callOrder[1], endsWith('/auth/register/pelanggan'));
       expect(verifyBody?['otp'], '739104');
       expect(verifyBody?['email'], 'budi@example.com');
+      expect(verifyBody?['purpose'], 'register');
+      expect(verifyBody?['role'], 'pelanggan');
       expect(registerBody?['email'], 'budi@example.com');
+      expect(registerBody?['role'], 'pelanggan');
+      expect(registerBody?['otp'], '739104');
+      expect(registerBody?['otp_verified_token'], 'proof-otp-999');
+      expect(registerBody?['otp_verification_token'], 'proof-otp-999');
+      expect(registerBody?['verification_token'], 'proof-otp-999');
       expect(await RegistrationDraftService.loadDraft(), isNull);
+      expect(find.byType(LoginScreen), findsOneWidget);
+    });
+
+    testWidgets('membaca otp_verified_token dari respons Laravel dan mengirimkannya saat registerPelanggan',
+        (WidgetTester tester) async {
+      Map<String, dynamic>? registerBody;
+
+      ApiService.client = MockClient((request) async {
+        if (request.method == 'POST' &&
+            request.url.path.endsWith('/auth/otp/verify')) {
+          return http.Response(
+            jsonEncode({
+              'success': true,
+              'message': 'Email berhasil diverifikasi.',
+              'email_verified': true,
+              'otp_verified_token': 'laravel-otp-verified-token-123',
+              'data': {
+                'email': 'budi@example.com',
+                'role': 'pelanggan',
+                'purpose': 'register',
+                'email_verified': true,
+                'otp_verified_token': 'laravel-otp-verified-token-123',
+              },
+            }),
+            200,
+          );
+        }
+        if (request.method == 'POST' &&
+            request.url.path.endsWith('/auth/register/pelanggan')) {
+          registerBody = jsonDecode(request.body) as Map<String, dynamic>;
+          return http.Response(
+            jsonEncode({'success': true, 'message': 'Registrasi pelanggan berhasil'}),
+            201,
+          );
+        }
+        return http.Response('{}', 404);
+      });
+
+      final draft = RegistrationDraft(
+        nama: 'Budi Setiawan',
+        noTelepon: '081234567890',
+        email: 'budi@example.com',
+        pin: '654321',
+        alamatDetail: 'Batam Center Blok A',
+        lokasiLat: 1.1189,
+        lokasiLng: 104.0041,
+        otpExpiresAtEpochMs:
+            RegistrationDraftService.computeExpiryEpochMsFromTtl(60),
+      );
+      await RegistrationDraftService.saveDraft(draft);
+
+      await tester.pumpWidget(
+        const MaterialApp(home: RegistrationOtpScreen()),
+      );
+      await tester.pump();
+
+      const otp = '739104';
+      for (int i = 0; i < 6; i++) {
+        await tester.enterText(
+          find.byKey(ValueKey('reg_otp_field_$i')),
+          otp[i],
+        );
+      }
+      await tester.pump();
+
+      await tester.tap(find.text('Verifikasi & Daftar'));
+      await tester.pumpAndSettle();
+
+      expect(
+        registerBody?['otp_verified_token'],
+        'laravel-otp-verified-token-123',
+      );
       expect(find.byType(LoginScreen), findsOneWidget);
     });
 
@@ -259,9 +353,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.textContaining('Terkunci ('), findsOneWidget);
 
-      // Simulasikan app paused -> resumed: lock & OTP input tetap terjaga
-      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
-      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      // Simulasikan siklus hidup penuh: inactive -> hidden -> paused -> hidden -> inactive -> resumed
+      simulateAppBackgroundAndResume(tester);
       await tester.pump();
       expect(find.textContaining('Terkunci ('), findsOneWidget);
       expect(

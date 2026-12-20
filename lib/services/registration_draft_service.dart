@@ -12,6 +12,8 @@ class RegistrationDraft {
   final int? otpExpiresAtEpochMs;
   final int? otpLockedUntilEpochMs;
   final String? otpInput;
+  final bool otpVerified;
+  final String? otpVerificationToken;
 
   const RegistrationDraft({
     required this.nama,
@@ -24,6 +26,8 @@ class RegistrationDraft {
     this.otpExpiresAtEpochMs,
     this.otpLockedUntilEpochMs,
     this.otpInput,
+    this.otpVerified = false,
+    this.otpVerificationToken,
   });
 
   String get contactDisplay =>
@@ -44,6 +48,9 @@ class RegistrationDraft {
     int? otpLockedUntilEpochMs,
     bool clearOtpLock = false,
     String? otpInput,
+    bool? otpVerified,
+    String? otpVerificationToken,
+    bool clearOtpVerification = false,
   }) {
     return RegistrationDraft(
       nama: nama ?? this.nama,
@@ -58,6 +65,10 @@ class RegistrationDraft {
       otpLockedUntilEpochMs:
           clearOtpLock ? null : (otpLockedUntilEpochMs ?? this.otpLockedUntilEpochMs),
       otpInput: otpInput ?? this.otpInput,
+      otpVerified: clearOtpVerification ? false : (otpVerified ?? this.otpVerified),
+      otpVerificationToken: clearOtpVerification
+          ? null
+          : (otpVerificationToken ?? this.otpVerificationToken),
     );
   }
 
@@ -95,6 +106,9 @@ class RegistrationDraft {
       if (otpLockedUntilEpochMs != null)
         'otp_locked_until_epoch_ms': otpLockedUntilEpochMs,
       if (otpInput != null && otpInput!.isNotEmpty) 'otp_input': otpInput,
+      if (otpVerified) 'otp_verified': true,
+      if (otpVerificationToken != null && otpVerificationToken!.isNotEmpty)
+        'otp_verification_token': otpVerificationToken,
     };
   }
 
@@ -111,6 +125,8 @@ class RegistrationDraft {
       otpLockedUntilEpochMs:
           (json['otp_locked_until_epoch_ms'] as num?)?.toInt(),
       otpInput: json['otp_input']?.toString(),
+      otpVerified: json['otp_verified'] == true,
+      otpVerificationToken: json['otp_verification_token']?.toString(),
     );
   }
 }

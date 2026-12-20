@@ -121,11 +121,14 @@ class _RegistrationOtpScreenState extends State<RegistrationOtpScreen>
     }
   }
 
-  void _persistDraftInput() {
+  void _persistDraftInput({bool clearVerification = false}) {
     final draft = _draft;
     if (draft == null) return;
     final currentCode = _otpCode;
-    final updated = draft.copyWith(otpInput: currentCode);
+    final updated = draft.copyWith(
+      otpInput: currentCode,
+      clearOtpVerification: clearVerification,
+    );
     _draft = updated;
     RegistrationDraftService.saveDraft(updated);
   }
@@ -195,6 +198,7 @@ class _RegistrationOtpScreenState extends State<RegistrationOtpScreen>
         otpExpiresAtEpochMs:
             RegistrationDraftService.computeExpiryEpochMsFromTtl(effectiveTtl),
         clearOtpLock: true,
+        clearOtpVerification: true,
       );
       await RegistrationDraftService.saveDraft(updated);
       if (!mounted) return;
@@ -270,47 +274,71 @@ class _RegistrationOtpScreenState extends State<RegistrationOtpScreen>
       _errorMessage = null;
     });
 
-    final verifyResult = await ApiService.verifyOtp(
-      noTelepon: draft.noTelepon,
-      email: draft.email,
-      otp: code,
-      purpose: 'register',
-    );
+    var activeDraft = draft;
+    final bool alreadyVerifiedForCode =
+        activeDraft.otpVerified && activeDraft.otpInput == code;
 
-    if (!mounted) return;
+    if (!alreadyVerifiedForCode) {
+      final verifyResult = await ApiService.verifyOtp(
+        noTelepon: activeDraft.noTelepon,
+        email: activeDraft.email,
+        otp: code,
+        purpose: 'register',
+      );
 
-    if (verifyResult['success'] != true) {
-      final bool isLocked = verifyResult['is_locked'] == true;
-      final int? lockSeconds = verifyResult['lock_seconds'] as int?;
-      if (isLocked && lockSeconds != null && lockSeconds > 0) {
-        final updated = draft.copyWith(
-          otpLockedUntilEpochMs:
-              RegistrationDraftService.computeExpiryEpochMsFromTtl(lockSeconds),
-        );
-        await RegistrationDraftService.saveDraft(updated);
-        if (mounted) {
-          setState(() => _draft = updated);
-          _syncRemainingFromDraft();
-        }
-      }
       if (!mounted) return;
-      setState(() {
-        _isVerifying = false;
-        _errorMessage = (verifyResult['message'] ??
-                'Kode OTP tidak valid atau sudah kedaluwarsa.')
-            .toString();
-      });
-      return;
+
+      if (verifyResult['success'] != true) {
+        final bool isLocked = verifyResult['is_locked'] == true;
+        final int? lockSeconds = verifyResult['lock_seconds'] as int?;
+        if (isLocked && lockSeconds != null && lockSeconds > 0) {
+          final updated = activeDraft.copyWith(
+            otpLockedUntilEpochMs:
+                RegistrationDraftService.computeExpiryEpochMsFromTtl(lockSeconds),
+          );
+          await RegistrationDraftService.saveDraft(updated);
+          if (mounted) {
+            setState(() => _draft = updated);
+            _syncRemainingFromDraft();
+          }
+        }
+        if (!mounted) return;
+        final rawMessage = (verifyResult['message'] ?? '').toString().trim();
+        final statusCode = verifyResult['statusCode'];
+        final displayMessage = rawMessage.isNotEmpty
+            ? ((statusCode != null && !rawMessage.contains('HTTP'))
+                ? '[HTTP $statusCode] $rawMessage'
+                : rawMessage)
+            : 'Verifikasi OTP gagal${statusCode != null ? ' (HTTP $statusCode)' : ''}.';
+        setState(() {
+          _isVerifying = false;
+          _errorMessage = displayMessage;
+        });
+        return;
+      }
+
+      final String? verificationToken =
+          verifyResult['verification_token']?.toString();
+      activeDraft = activeDraft.copyWith(
+        otpInput: code,
+        otpVerified: true,
+        otpVerificationToken: verificationToken,
+      );
+      await RegistrationDraftService.saveDraft(activeDraft);
+      if (!mounted) return;
+      setState(() => _draft = activeDraft);
     }
 
     final regResult = await ApiService.registerPelanggan(
-      nama: draft.nama,
-      noTelepon: draft.noTelepon,
-      email: draft.email,
-      pin: draft.pin,
-      alamatDetail: draft.alamatDetail,
-      lokasiLat: draft.lokasiLat,
-      lokasiLng: draft.lokasiLng,
+      nama: activeDraft.nama,
+      noTelepon: activeDraft.noTelepon,
+      email: activeDraft.email,
+      pin: activeDraft.pin,
+      alamatDetail: activeDraft.alamatDetail,
+      lokasiLat: activeDraft.lokasiLat,
+      lokasiLng: activeDraft.lokasiLng,
+      otp: code,
+      otpVerificationToken: activeDraft.otpVerificationToken,
     );
 
     if (!mounted) return;
@@ -524,7 +552,9 @@ class _RegistrationOtpScreenState extends State<RegistrationOtpScreen>
                                         if (_errorMessage != null) {
                                           setState(() => _errorMessage = null);
                                         }
-                                        _persistDraftInput();
+                                        _persistDraftInput(
+                                          clearVerification: true,
+                                        );
                                         if (val.isNotEmpty &&
                                             idx < _otpLength - 1) {
                                           _focusNodes[idx + 1].requestFocus();
