@@ -4,16 +4,20 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:acpair_pelanggan/data/order_manager.dart';
 import 'package:acpair_pelanggan/main.dart';
 import 'package:acpair_pelanggan/screens/login_screen.dart';
 import 'package:acpair_pelanggan/screens/main_navigation_shell.dart';
 import 'package:acpair_pelanggan/services/api_service.dart';
+import 'package:acpair_pelanggan/services/auth_session_manager.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   tearDown(() {
     ApiService.client = http.Client();
+    OrderManager.cancelOrder();
+    AuthSessionManager.resetGuard();
   });
 
   group('Auto-Login & Logout dengan SharedPreferences', () {
@@ -128,6 +132,131 @@ void main() {
         expect(await ApiService.hasActiveSession(), isFalse);
         expect(await ApiService.getToken(), isNull);
         expect(await ApiService.getUserId(), isNull);
+      },
+    );
+
+    testWidgets(
+      '4. HTTP 401 pada endpoint terproteksi menjalankan forceLogout(), hapus sesi, reset OrderManager, ke LoginScreen, dan tampilkan SnackBar',
+      (WidgetTester tester) async {
+        tester.view.physicalSize = const Size(440, 960);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
+
+        SharedPreferences.setMockInitialValues({
+          'token': 'expired-token-123',
+          'user_id': '12',
+          'id': '12',
+          'user_nama': 'Pelanggan Expired',
+          'user_no_telepon': '081234567890',
+        });
+        OrderManager.startSearchingOrder();
+        expect(OrderManager.hasActiveOrder.value, isTrue);
+
+        ApiService.client = MockClient((request) async {
+          if (request.url.path.endsWith('/layanan') ||
+              request.url.path.endsWith('/orders') ||
+              request.url.path.endsWith('/unit-ac') ||
+              request.url.path.endsWith('/profil')) {
+            return http.Response(
+              jsonEncode({'message': 'Unauthenticated.'}),
+              401,
+            );
+          }
+          return http.Response('{}', 200);
+        });
+
+        await tester.pumpWidget(const ACPairApp());
+        await tester.pumpAndSettle();
+
+        // Pastikan langsung diarahkan ke LoginScreen dan tidak bisa back
+        expect(find.byType(LoginScreen), findsOneWidget);
+        expect(find.byType(MainNavigationShell), findsNothing);
+        expect(
+          AuthSessionManager.navigatorKey.currentState?.canPop(),
+          isFalse,
+        );
+
+        // Pastikan SnackBar tampil
+        expect(
+          find.text('Sesi berakhir, silakan login ulang.'),
+          findsOneWidget,
+        );
+
+        // Pastikan sesi dan OrderManager sudah dibersihkan
+        expect(await ApiService.hasActiveSession(), isFalse);
+        expect(await ApiService.getToken(), isNull);
+        expect(await ApiService.getUserId(), isNull);
+        expect(OrderManager.hasActiveOrder.value, isFalse);
+      },
+    );
+
+    test(
+      '5. HTTP 401 pada endpoint login, register, OTP, dan reset PIN TIDAK memicu forceLogout()',
+      () async {
+        SharedPreferences.setMockInitialValues({
+          'token': 'existing-token',
+          'user_id': '12',
+        });
+
+        ApiService.client = MockClient((request) async {
+          return http.Response(jsonEncode({'message': 'Unauthorized'}), 401);
+        });
+
+        await ApiService.login(noTelepon: '081234567890', pin: '123456');
+        await ApiService.sendOtp(noTelepon: '081234567890', purpose: 'register');
+        await ApiService.verifyOtp(
+          noTelepon: '081234567890',
+          otp: '123456',
+          purpose: 'register',
+        );
+        await ApiService.resetPin(
+          noTelepon: '081234567890',
+          email: 'test@example.com',
+          otp: '123456',
+          otpVerifiedToken: 'tok',
+          newPin: '654321',
+          newPinConfirmation: '654321',
+        );
+        await ApiService.registerPelanggan(
+          nama: 'Test',
+          noTelepon: '081234567890',
+          pin: '123456',
+          otpVerificationToken: 'reg-tok',
+        );
+
+        // Sesi tidak boleh dihapus oleh endpoint autentikasi publik
+        expect(await ApiService.getToken(), 'existing-token');
+        expect(await ApiService.getUserId(), '12');
+      },
+    );
+
+    test(
+      '6. Guard mencegah pemanggilan ganda forceLogout() saat beberapa request 401 bersamaan',
+      () async {
+        SharedPreferences.setMockInitialValues({
+          'token': 'expired-token',
+          'user_id': '12',
+        });
+
+        int requestCount = 0;
+        ApiService.client = MockClient((request) async {
+          requestCount++;
+          return http.Response(jsonEncode({'message': 'Unauthenticated'}), 401);
+        });
+
+        // Jalankan beberapa request terproteksi secara bersamaan
+        await Future.wait([
+          ApiService.getLayanan().then<void>((_) {}, onError: (_) {}),
+          ApiService.getPelangganProfil('12').then<void>((_) {}, onError: (_) {}),
+          ApiService.getNotifications().then<void>((_) {}, onError: (_) {}),
+        ]);
+
+        expect(requestCount, 3);
+        expect(AuthSessionManager.isForcingLogout, isFalse);
+        expect(await ApiService.getToken(), isNull);
       },
     );
   });

@@ -11,6 +11,7 @@ import '../models/layanan_model.dart';
 import '../models/notification_model.dart';
 import '../models/temuan_tambahan_model.dart';
 import '../models/unit_ac_model.dart';
+import 'auth_session_manager.dart';
 
 class QrisSetting {
   final String? qrisUrl;
@@ -28,8 +29,48 @@ class QrisSetting {
   bool get hasQris => qrisUrl != null && qrisUrl!.trim().isNotEmpty;
 }
 
+class _AuthInterceptingHttpClient extends http.BaseClient {
+  final http.Client _inner;
+
+  _AuthInterceptingHttpClient(this._inner);
+
+  @override
+  Future<http.StreamedResponse> send(http.BaseRequest request) async {
+    final response = await _inner.send(request);
+    if (response.statusCode == 401 &&
+        !ApiService.isPublicAuthEndpoint(request.url)) {
+      await AuthSessionManager.forceLogout();
+    }
+    return response;
+  }
+
+  @override
+  void close() {
+    _inner.close();
+  }
+}
+
 class ApiService {
-  static http.Client client = http.Client();
+  static http.Client _client = _AuthInterceptingHttpClient(http.Client());
+
+  static http.Client get client => _client;
+
+  static set client(http.Client newClient) {
+    _client = newClient is _AuthInterceptingHttpClient
+        ? newClient
+        : _AuthInterceptingHttpClient(newClient);
+  }
+
+  /// Mengembalikan `true` jika endpoint adalah endpoint autentikasi publik
+  /// (login, register, OTP, atau reset PIN) yang dikecualikan dari auto-logout 401.
+  static bool isPublicAuthEndpoint(Uri url) {
+    final path = url.path.toLowerCase();
+    return path.endsWith('/auth/login') ||
+        path.contains('/auth/register') ||
+        path.contains('/auth/otp') ||
+        path.contains('/auth/pin/reset') ||
+        path.contains('/auth/reset-pin');
+  }
 
   static const Duration _timeout = Duration(seconds: 15);
 
@@ -1925,6 +1966,7 @@ class ApiService {
     String? fotoProfil,
     String? role,
   }) async {
+    AuthSessionManager.resetGuard();
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_keyToken, token);
     await prefs.setString(_keyUserId, id);

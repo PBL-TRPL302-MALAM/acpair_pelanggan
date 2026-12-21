@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'screens/auth/forgot_pin_screen.dart';
 import 'screens/auth/registration_otp_screen.dart';
 import 'screens/login_screen.dart';
+import 'services/auth_session_manager.dart';
 import 'services/registration_draft_service.dart';
 import 'screens/main_navigation_shell.dart';
 import 'screens/splash_screen.dart';
@@ -32,6 +33,8 @@ class ACPairApp extends StatelessWidget {
     return MaterialApp(
       title: 'AcPair',
       debugShowCheckedModeBanner: false,
+      navigatorKey: AuthSessionManager.navigatorKey,
+      scaffoldMessengerKey: AuthSessionManager.scaffoldMessengerKey,
       theme: ThemeData(
         useMaterial3: true,
         fontFamily: GoogleFonts.poppins().fontFamily,

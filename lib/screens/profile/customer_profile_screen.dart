@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
+import '../../data/order_manager.dart';
 import '../../models/unit_ac_model.dart';
 import '../../models/user_profile_model.dart';
 import '../../services/api_service.dart';
@@ -835,6 +836,7 @@ class CustomerProfileScreenState extends State<CustomerProfileScreen> {
       builder: (ctx) => LogoutConfirmationDialog(
         onConfirmLogout: () async {
           await ApiService.clearSession();
+          OrderManager.cancelOrder();
           if (!mounted) return;
           Navigator.of(context).pushNamedAndRemoveUntil(
             '/login',
