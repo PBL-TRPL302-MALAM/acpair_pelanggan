@@ -4,6 +4,7 @@ import '../../models/temuan_tambahan_model.dart';
 import '../../services/api_service.dart';
 import '../../services/qris_image_saver.dart';
 import '../../theme/app_colors.dart';
+import '../../widgets/dynamic_qris_image.dart';
 import '../home/widgets/home_top_bar.dart';
 import '../order/order_booking_wizard_screen.dart';
 import 'widgets/activity_segmented_tab_bar.dart';
@@ -36,6 +37,8 @@ class CustomerActivityScreenState extends State<CustomerActivityScreen> {
   final Map<int, String> _ratedUlasanCache = {};
 
   bool _isLoading = true;
+  bool _isLoadingQris = true;
+  String? _qrisUrl;
   String? _errorMessage;
   String? _customerName;
   String? _fotoProfil;
@@ -46,6 +49,7 @@ class CustomerActivityScreenState extends State<CustomerActivityScreen> {
     _selectedTabIndex = widget.initialTabIndex;
     _loadCustomerProfile();
     _fetchOrders();
+    _fetchQrisSetting();
   }
 
   Future<void> _loadCustomerProfile() async {
@@ -64,7 +68,22 @@ class CustomerActivityScreenState extends State<CustomerActivityScreen> {
 
   Future<void> refreshOrders() {
     _loadCustomerProfile();
+    _fetchQrisSetting();
     return _fetchOrders();
+  }
+
+  Future<void> _fetchQrisSetting({VoidCallback? onSheetUpdated}) async {
+    if (mounted) {
+      setState(() => _isLoadingQris = true);
+      onSheetUpdated?.call();
+    }
+    final result = await ApiService.getQrisSetting();
+    if (!mounted) return;
+    setState(() {
+      _qrisUrl = result.qrisUrl;
+      _isLoadingQris = false;
+    });
+    onSheetUpdated?.call();
   }
 
   CustomerOrderModel _applyLocalProgressCache(CustomerOrderModel order) {
@@ -235,6 +254,7 @@ class CustomerActivityScreenState extends State<CustomerActivityScreen> {
     final result = await QrisImageSaver.captureAndSaveOrderQris(
       context,
       order,
+      qrisUrl: _qrisUrl,
     );
 
     if (!mounted) return;
@@ -894,20 +914,15 @@ class CustomerActivityScreenState extends State<CustomerActivityScreen> {
                     borderRadius: BorderRadius.circular(14),
                     border: Border.all(color: const Color(0xFFCBD5E1)),
                   ),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(8),
-                    child: Image.asset(
-                      'assets/images/qris_acpair.jpeg',
-                      fit: BoxFit.contain,
-                      errorBuilder: (context, error, stackTrace) =>
-                          const Center(
-                        child: Icon(
-                          Icons.qr_code_2_rounded,
-                          size: 110,
-                          color: Color(0xFF0F172A),
-                        ),
-                      ),
+                  child: DynamicQrisImage(
+                    qrisUrl: _qrisUrl,
+                    isLoading: _isLoadingQris,
+                    onRetry: () => _fetchQrisSetting(
+                      onSheetUpdated: onSheetUpdated,
                     ),
+                    size: 164,
+                    fit: BoxFit.contain,
+                    borderRadius: 8,
                   ),
                 ),
                 const SizedBox(height: 10),

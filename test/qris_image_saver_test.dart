@@ -48,7 +48,10 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: QrisOrderExportCard(order: makeOrder()),
+          body: QrisOrderExportCard(
+            order: makeOrder(),
+            qrisUrl: 'https://acpair.up.railway.app/storage/qris.png?v=123',
+          ),
         ),
       ),
     );

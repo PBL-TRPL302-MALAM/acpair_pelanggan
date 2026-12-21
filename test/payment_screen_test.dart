@@ -1,9 +1,16 @@
+import 'dart:async';
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:acpair_pelanggan/models/qris_payment_model.dart';
 import 'package:acpair_pelanggan/models/order_booking_model.dart';
 import 'package:acpair_pelanggan/screens/payment/qris_payment_screen.dart';
 import 'package:acpair_pelanggan/screens/order/steps/order_step3_summary_view.dart';
+import 'package:acpair_pelanggan/services/api_service.dart';
 
 void main() {
   group('Halaman Pembayaran QRIS & Integrasi Midtrans Core API', () {
@@ -155,6 +162,116 @@ void main() {
         find.text('Scan via GoPay, OVO, Dana, BCA, Livin & semua bank saat selesai'),
         findsOneWidget,
       );
+    });
+
+    testWidgets('4. QRIS Dinamis: Memuat dari /api/settings/qris dengan query versi updated_at',
+        (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(440, 920);
+      tester.view.devicePixelRatio = 1.0;
+      final originalClient = ApiService.client;
+      addTearDown(() {
+        ApiService.client = originalClient;
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      SharedPreferences.setMockInitialValues({});
+      final completer = Completer<http.Response>();
+      Uri? requestedUri;
+
+      ApiService.client = MockClient((request) async {
+        requestedUri = request.url;
+        return completer.future;
+      });
+
+      final paymentData = QrisPaymentModel(
+        orderId: 'KT-90001',
+        grossAmount: 100000,
+        formattedAmount: 'Rp 100.000',
+        expiryTime: DateTime.now().add(const Duration(minutes: 15)),
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: QrisPaymentScreen(paymentData: paymentData),
+        ),
+      );
+
+      // Saat masih menunggu respons, tampilan loading harus muncul
+      await tester.pump();
+      expect(find.text('Memuat QRIS...'), findsOneWidget);
+
+      // Selesaikan respons dengan qris_url & updated_at
+      completer.complete(
+        http.Response(
+          jsonEncode({
+            'success': true,
+            'data': {
+              'qris_url': 'https://acpair.up.railway.app/storage/qris/merchant.png',
+              'updated_at': '2026-12-21T16:00:00Z',
+            },
+          }),
+          200,
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+
+      expect(requestedUri?.path, '/api/settings/qris');
+      final imageFinder = find.byType(Image);
+      expect(imageFinder, findsOneWidget);
+      final imageWidget = tester.widget<Image>(imageFinder);
+      final networkImage = imageWidget.image as NetworkImage;
+      expect(
+        networkImage.url,
+        'https://acpair.up.railway.app/storage/qris/merchant.png?v=2026-12-21T16%3A00%3A00Z',
+      );
+    });
+
+    testWidgets('5. QRIS Dinamis: Fallback pesan rapi jika qris_url null',
+        (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(440, 920);
+      tester.view.devicePixelRatio = 1.0;
+      final originalClient = ApiService.client;
+      addTearDown(() {
+        ApiService.client = originalClient;
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      SharedPreferences.setMockInitialValues({});
+      ApiService.client = MockClient((request) async {
+        return http.Response(
+          jsonEncode({
+            'success': true,
+            'data': {
+              'qris_url': null,
+              'updated_at': null,
+            },
+          }),
+          200,
+        );
+      });
+
+      final paymentData = QrisPaymentModel(
+        orderId: 'KT-90002',
+        grossAmount: 100000,
+        formattedAmount: 'Rp 100.000',
+        expiryTime: DateTime.now().add(const Duration(minutes: 15)),
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: QrisPaymentScreen(paymentData: paymentData),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text('QRIS belum tersedia, silakan hubungi admin'),
+        findsOneWidget,
+      );
+      expect(find.text('Muat Ulang'), findsOneWidget);
     });
   });
 }

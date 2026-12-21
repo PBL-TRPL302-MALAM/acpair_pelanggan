@@ -27,8 +27,13 @@ class QrisSaveResult {
 /// Terpisah dari layout kartu utama agar tampilan di layar tetap bersih.
 class QrisOrderExportCard extends StatelessWidget {
   final CustomerOrderModel order;
+  final String? qrisUrl;
 
-  const QrisOrderExportCard({super.key, required this.order});
+  const QrisOrderExportCard({
+    super.key,
+    required this.order,
+    this.qrisUrl,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -102,17 +107,55 @@ class QrisOrderExportCard extends StatelessWidget {
               borderRadius: BorderRadius.circular(14),
               border: Border.all(color: const Color(0xFFCBD5E1)),
             ),
-            child: Image.asset(
-              'assets/images/qris_acpair.jpeg',
-              fit: BoxFit.contain,
-              errorBuilder: (context, error, stackTrace) => const Center(
-                child: Icon(
-                  Icons.qr_code_2_rounded,
-                  size: 160,
-                  color: Color(0xFF0F172A),
-                ),
-              ),
-            ),
+            child: (qrisUrl != null && qrisUrl!.trim().isNotEmpty)
+                ? Image.network(
+                    qrisUrl!.trim(),
+                    fit: BoxFit.contain,
+                    errorBuilder: (context, error, stackTrace) => const Center(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            Icons.qr_code_2_rounded,
+                            size: 96,
+                            color: Color(0xFF94A3B8),
+                          ),
+                          SizedBox(height: 8),
+                          Text(
+                            'QRIS belum tersedia, silakan hubungi admin',
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                              color: Color(0xFF475569),
+                            ),
+                            textAlign: TextAlign.center,
+                          ),
+                        ],
+                      ),
+                    ),
+                  )
+                : const Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          Icons.qr_code_2_rounded,
+                          size: 96,
+                          color: Color(0xFF94A3B8),
+                        ),
+                        SizedBox(height: 8),
+                        Text(
+                          'QRIS belum tersedia, silakan hubungi admin',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: Color(0xFF475569),
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
+                      ],
+                    ),
+                  ),
           ),
           const SizedBox(height: 14),
           // Footer kecil
@@ -143,8 +186,9 @@ class QrisImageSaver {
 
   static Future<QrisSaveResult> captureAndSaveOrderQris(
     BuildContext context,
-    CustomerOrderModel order,
-  ) async {
+    CustomerOrderModel order, {
+    String? qrisUrl,
+  }) async {
     final overlay = Overlay.maybeOf(context, rootOverlay: true);
     if (overlay == null) {
       return const QrisSaveResult(
@@ -153,13 +197,16 @@ class QrisImageSaver {
       );
     }
 
-    try {
-      await precacheImage(
-        const AssetImage('assets/images/qris_acpair.jpeg'),
-        context,
-      );
-    } catch (_) {
-      // Tetap lanjutkan dengan errorBuilder fallback jika aset gagal dimuat
+    final resolvedQrisUrl = qrisUrl?.trim();
+    if (resolvedQrisUrl != null && resolvedQrisUrl.isNotEmpty) {
+      try {
+        await precacheImage(
+          NetworkImage(resolvedQrisUrl),
+          context,
+        );
+      } catch (_) {
+        // Tetap lanjutkan dengan errorBuilder fallback jika gambar gagal dimuat
+      }
     }
 
     final GlobalKey boundaryKey = GlobalKey();
@@ -172,7 +219,10 @@ class QrisImageSaver {
             type: MaterialType.transparency,
             child: RepaintBoundary(
               key: boundaryKey,
-              child: QrisOrderExportCard(order: order),
+              child: QrisOrderExportCard(
+                order: order,
+                qrisUrl: resolvedQrisUrl,
+              ),
             ),
           ),
         ),

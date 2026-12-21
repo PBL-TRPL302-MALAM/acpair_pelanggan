@@ -12,6 +12,22 @@ import '../models/notification_model.dart';
 import '../models/temuan_tambahan_model.dart';
 import '../models/unit_ac_model.dart';
 
+class QrisSetting {
+  final String? qrisUrl;
+  final String? updatedAt;
+  final bool success;
+  final String? message;
+
+  const QrisSetting({
+    this.qrisUrl,
+    this.updatedAt,
+    this.success = true,
+    this.message,
+  });
+
+  bool get hasQris => qrisUrl != null && qrisUrl!.trim().isNotEmpty;
+}
+
 class ApiService {
   static http.Client client = http.Client();
 
@@ -2002,6 +2018,74 @@ class ApiService {
       'foto_profil': resolveProfilePhotoUrl(rawFoto, userId: userIdStr),
       'saved_alamat': prefs.getString(_keySavedAlamat),
     };
+  }
+
+  /// Menyusun URL gambar QRIS dengan query parameter versi dari `updated_at`
+  /// agar cache gambar otomatis terbarui saat Admin mengganti QRIS di web.
+  static String? buildVersionedQrisUrl(dynamic rawQrisUrl, dynamic updatedAt) {
+    if (rawQrisUrl == null) return null;
+    final trimmed = rawQrisUrl.toString().trim();
+    if (trimmed.isEmpty || trimmed.toLowerCase() == 'null') return null;
+
+    final resolved = ApiConfig.resolveUrl(trimmed);
+    final version = (updatedAt ?? '').toString().trim();
+    if (version.isEmpty || version.toLowerCase() == 'null') {
+      return resolved;
+    }
+
+    final parsed = Uri.tryParse(resolved);
+    if (parsed == null) return resolved;
+    final params = Map<String, String>.from(parsed.queryParameters);
+    params['v'] = version;
+    return parsed.replace(queryParameters: params).toString();
+  }
+
+  /// Mengambil konfigurasi QRIS dinamis dari `GET /api/settings/qris`.
+  static Future<QrisSetting> getQrisSetting() async {
+    try {
+      final token = await getToken();
+      final uri = Uri.parse('$baseUrl/settings/qris');
+      final response = await client
+          .get(uri, headers: _defaultHeaders(token: token))
+          .timeout(_timeout);
+
+      final body = _tryDecodeMap(response.body);
+      if (response.statusCode >= 200 &&
+          response.statusCode < 300 &&
+          body != null) {
+        final dataMap = body['data'] is Map
+            ? Map<String, dynamic>.from(body['data'] as Map)
+            : body;
+        final rawUpdatedAt = dataMap['updated_at']?.toString().trim();
+        final updatedAt = (rawUpdatedAt != null &&
+                rawUpdatedAt.isNotEmpty &&
+                rawUpdatedAt.toLowerCase() != 'null')
+            ? rawUpdatedAt
+            : null;
+        final versionedUrl = buildVersionedQrisUrl(
+          dataMap['qris_url'],
+          updatedAt,
+        );
+        return QrisSetting(
+          qrisUrl: versionedUrl,
+          updatedAt: updatedAt,
+          success: true,
+        );
+      }
+
+      return QrisSetting(
+        success: false,
+        message: _extractErrorMessage(
+          body,
+          'QRIS belum tersedia, silakan hubungi admin',
+        ),
+      );
+    } catch (_) {
+      return const QrisSetting(
+        success: false,
+        message: 'QRIS belum tersedia, silakan hubungi admin',
+      );
+    }
   }
 
   static Future<void> clearSession() async {

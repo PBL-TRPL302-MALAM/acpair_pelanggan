@@ -4,6 +4,7 @@ import '../../data/order_manager.dart';
 import '../../models/qris_payment_model.dart';
 import '../../services/api_service.dart';
 import '../../widgets/animated_tap_feedback.dart';
+import '../../widgets/dynamic_qris_image.dart';
 
 class QrisPaymentScreen extends StatefulWidget {
   final QrisPaymentModel paymentData;
@@ -25,6 +26,8 @@ class _QrisPaymentScreenState extends State<QrisPaymentScreen> {
   late int _remainingSeconds;
   Timer? _countdownTimer;
   bool _isVerifying = false;
+  bool _isLoadingQris = true;
+  String? _qrisUrl;
 
   @override
   void initState() {
@@ -32,6 +35,19 @@ class _QrisPaymentScreenState extends State<QrisPaymentScreen> {
     // 15 menit countdown sesuai standar expiry Midtrans QRIS
     _remainingSeconds = 15 * 60;
     _startTimer();
+    _fetchQrisSetting();
+  }
+
+  Future<void> _fetchQrisSetting() async {
+    if (mounted) {
+      setState(() => _isLoadingQris = true);
+    }
+    final result = await ApiService.getQrisSetting();
+    if (!mounted) return;
+    setState(() {
+      _qrisUrl = result.qrisUrl;
+      _isLoadingQris = false;
+    });
   }
 
   void _startTimer() {
@@ -547,7 +563,7 @@ class _QrisPaymentScreenState extends State<QrisPaymentScreen> {
 
                               const SizedBox(height: 16),
 
-                              // Gambar Dummy QRIS (Persis dari tangkapan layar user)
+                              // Gambar QRIS Dinamis dari Backend
                               Container(
                                 width: 230,
                                 height: 230,
@@ -558,22 +574,13 @@ class _QrisPaymentScreenState extends State<QrisPaymentScreen> {
                                     width: 1.5,
                                   ),
                                 ),
-                                child: ClipRRect(
-                                  borderRadius: BorderRadius.circular(18),
-                                  child: Image.asset(
-                                    widget.paymentData.qrAsset,
-                                    fit: BoxFit.cover,
-                                    errorBuilder: (context, error, stackTrace) =>
-                                        Container(
-                                      color: const Color(0xFFF1F5F9),
-                                      alignment: Alignment.center,
-                                      child: const Icon(
-                                        Icons.qr_code_2_rounded,
-                                        size: 100,
-                                        color: Color(0xFF005D9E),
-                                      ),
-                                    ),
-                                  ),
+                                child: DynamicQrisImage(
+                                  qrisUrl: _qrisUrl,
+                                  isLoading: _isLoadingQris,
+                                  onRetry: _fetchQrisSetting,
+                                  size: 226,
+                                  fit: BoxFit.contain,
+                                  borderRadius: 18,
                                 ),
                               ),
 
