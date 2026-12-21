@@ -14,27 +14,37 @@ void main() {
       );
     });
 
-    test('apiBaseUrl uses local default ending with /api', () {
+    test('apiBaseUrl uses Railway production default ending with /api', () {
       expect(
         ApiConfig.apiBaseUrl,
-        anyOf('http://10.0.2.2:8000/api', 'http://127.0.0.1:8000/api'),
+        'https://acpair.up.railway.app/api',
       );
     });
 
-    test('resolveUrl rewrites local hosts and relative paths to active origin', () {
+    test('resolveUrl rewrites local hosts, http URLs, and relative paths to active origin', () {
       expect(
         ApiConfig.resolveUrl(
           'http://127.0.0.1:8000/storage/avatar.png',
-          overrideBaseUrl: 'https://api.acpair.id',
         ),
-        'https://api.acpair.id/storage/avatar.png',
+        'https://acpair.up.railway.app/storage/avatar.png',
+      );
+      expect(
+        ApiConfig.resolveUrl(
+          'http://acpair.up.railway.app/storage/avatar.png',
+        ),
+        'https://acpair.up.railway.app/storage/avatar.png',
       );
       expect(
         ApiConfig.resolveUrl(
           '/storage/avatar.png',
-          overrideBaseUrl: 'https://api.acpair.id/api',
         ),
-        'https://api.acpair.id/storage/avatar.png',
+        'https://acpair.up.railway.app/storage/avatar.png',
+      );
+      expect(
+        ApiConfig.resolveUrl(
+          'storage/avatar.png',
+        ),
+        'https://acpair.up.railway.app/storage/avatar.png',
       );
     });
   });

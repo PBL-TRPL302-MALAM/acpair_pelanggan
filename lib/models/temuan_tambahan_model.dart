@@ -1,3 +1,4 @@
+import '../config/api_config.dart';
 import 'customer_order_model.dart';
 
 class TemuanTambahanModel {
@@ -46,13 +47,19 @@ class TemuanTambahanModel {
     }
 
     final rawFoto = json['foto_path']?.toString().trim();
+    final resolvedFoto =
+        (rawFoto != null &&
+            rawFoto.isNotEmpty &&
+            rawFoto.toLowerCase() != 'null')
+        ? ApiConfig.resolveUrl(rawFoto)
+        : null;
 
     return TemuanTambahanModel(
       id: parseInt(json['id']),
       orderId: parseInt(json['order_id']),
       teknisiId: parseNullableInt(json['teknisi_id']),
       deskripsi: (json['deskripsi'] ?? '').toString().trim(),
-      fotoPath: (rawFoto != null && rawFoto.isNotEmpty) ? rawFoto : null,
+      fotoPath: resolvedFoto,
       estimasiBiaya: parseDouble(json['estimasi_biaya']),
       statusApproval:
           (json['status_approval'] ?? 'menunggu').toString().trim(),

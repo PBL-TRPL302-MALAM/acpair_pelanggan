@@ -26,7 +26,7 @@ class ApiService {
   static const String _keySavedLng = 'saved_lng';
   static const String _keySavedAlamat = 'saved_alamat';
 
-  /// Base URL dinamis melalui [ApiConfig] (mendukung `--dart-define=API_BASE_URL` & `--dart-define=API_PORT`).
+  /// Base URL dinamis melalui [ApiConfig] (mendukung `--dart-define=BASE_URL` & `--dart-define=API_BASE_URL`).
   static String get baseUrl => ApiConfig.apiBaseUrl;
 
   static Map<String, String> _defaultHeaders({String? token}) {
@@ -58,7 +58,7 @@ class ApiService {
       return '$baseUrl/pelanggan/$cleanUserId/foto-profil?v=${Uri.encodeComponent(fileName)}';
     }
 
-    return trimmed;
+    return ApiConfig.resolveUrl(trimmed);
   }
 
   static String _appendCacheBuster(String url) {
