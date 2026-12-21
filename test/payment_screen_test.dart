@@ -13,6 +13,29 @@ import 'package:acpair_pelanggan/screens/order/steps/order_step3_summary_view.da
 import 'package:acpair_pelanggan/services/api_service.dart';
 
 void main() {
+  late http.Client originalClient;
+
+  setUp(() {
+    originalClient = ApiService.client;
+    SharedPreferences.setMockInitialValues({});
+    ApiService.client = MockClient((request) async {
+      return http.Response(
+        jsonEncode({
+          'success': true,
+          'data': {
+            'qris_url': 'https://acpair.up.railway.app/storage/qris.png',
+            'updated_at': '2026-12-21T16:00:00Z',
+          },
+        }),
+        200,
+      );
+    });
+  });
+
+  tearDown(() {
+    ApiService.client = originalClient;
+  });
+
   group('Halaman Pembayaran QRIS & Integrasi Midtrans Core API', () {
     testWidgets('1. Tampilan Layar QRIS: Informasi Merchant, Timer, dan Tombol',
         (WidgetTester tester) async {
