@@ -104,7 +104,15 @@ void main() {
           'user_no_telepon': '081234567890',
         });
 
+        bool logoutEndpointCalled = false;
+        String? logoutAuthHeader;
         ApiService.client = MockClient((request) async {
+          if (request.url.path.endsWith('/auth/logout') &&
+              request.method == 'POST') {
+            logoutEndpointCalled = true;
+            logoutAuthHeader = request.headers['Authorization'];
+            return http.Response(jsonEncode({'success': true}), 200);
+          }
           return http.Response(jsonEncode({'success': true, 'data': []}), 200);
         });
 
@@ -128,10 +136,65 @@ void main() {
         await tester.tap(find.text('Ya, Keluar'));
         await tester.pumpAndSettle();
 
+        expect(logoutEndpointCalled, isTrue);
+        expect(logoutAuthHeader, 'Bearer session-token-valid');
         expect(find.byType(LoginScreen), findsOneWidget);
         expect(await ApiService.hasActiveSession(), isFalse);
         expect(await ApiService.getToken(), isNull);
         expect(await ApiService.getUserId(), isNull);
+      },
+    );
+
+    testWidgets(
+      '3b. Tombol Logout tetap membersihkan sesi dan ke /login meski POST /auth/logout gagal/timeout',
+      (WidgetTester tester) async {
+        tester.view.physicalSize = const Size(440, 960);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
+
+        SharedPreferences.setMockInitialValues({
+          'token': 'session-token-expired',
+          'user_id': '12',
+          'id': '12',
+          'user_nama': 'Pelanggan Offline',
+          'user_no_telepon': '081234567890',
+        });
+        OrderManager.startSearchingOrder();
+
+        ApiService.client = MockClient((request) async {
+          if (request.url.path.endsWith('/auth/logout')) {
+            throw Exception('Network error');
+          }
+          return http.Response(jsonEncode({'success': true, 'data': []}), 200);
+        });
+
+        await tester.pumpWidget(const ACPairApp());
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('Profil'));
+        await tester.pumpAndSettle();
+
+        await tester.drag(find.byType(ListView).last, const Offset(0, -600));
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('Keluar dari Akun'));
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('Ya, Keluar'));
+        await tester.pumpAndSettle();
+
+        expect(find.byType(LoginScreen), findsOneWidget);
+        expect(
+          find.text('Sesi berakhir, silakan login ulang.'),
+          findsNothing,
+        );
+        expect(await ApiService.hasActiveSession(), isFalse);
+        expect(await ApiService.getToken(), isNull);
+        expect(await ApiService.getUserId(), isNull);
+        expect(OrderManager.hasActiveOrder.value, isFalse);
       },
     );
 

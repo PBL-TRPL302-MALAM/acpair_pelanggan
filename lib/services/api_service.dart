@@ -62,10 +62,11 @@ class ApiService {
   }
 
   /// Mengembalikan `true` jika endpoint adalah endpoint autentikasi publik
-  /// (login, register, OTP, atau reset PIN) yang dikecualikan dari auto-logout 401.
+  /// (login, register, OTP, reset PIN, atau logout) yang dikecualikan dari auto-logout 401.
   static bool isPublicAuthEndpoint(Uri url) {
     final path = url.path.toLowerCase();
     return path.endsWith('/auth/login') ||
+        path.endsWith('/auth/logout') ||
         path.contains('/auth/register') ||
         path.contains('/auth/otp') ||
         path.contains('/auth/pin/reset') ||
@@ -2127,6 +2128,25 @@ class ApiService {
         success: false,
         message: 'QRIS belum tersedia, silakan hubungi admin',
       );
+    }
+  }
+
+  /// POST /auth/logout
+  /// Mengirim request logout ke server dengan bearer token, dan di blok `finally`
+  /// selalu menghapus sesi lokal meski request gagal, timeout, atau token tidak valid.
+  static Future<void> logout() async {
+    try {
+      final token = await getToken();
+      if (token != null && token.isNotEmpty) {
+        final uri = Uri.parse('$baseUrl/auth/logout');
+        await client
+            .post(uri, headers: _defaultHeaders(token: token))
+            .timeout(_timeout);
+      }
+    } catch (_) {
+      // Tetap lanjutkan pembersihan sesi lokal meski request server gagal/timeout.
+    } finally {
+      await clearSession();
     }
   }
 

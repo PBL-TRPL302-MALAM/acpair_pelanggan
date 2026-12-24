@@ -5,6 +5,7 @@ import '../../data/order_manager.dart';
 import '../../models/unit_ac_model.dart';
 import '../../models/user_profile_model.dart';
 import '../../services/api_service.dart';
+import '../../services/auth_session_manager.dart';
 import '../../theme/app_colors.dart';
 import '../order/order_booking_wizard_screen.dart';
 import 'dialogs/logout_confirmation_dialog.dart';
@@ -835,13 +836,20 @@ class CustomerProfileScreenState extends State<CustomerProfileScreen> {
       context: context,
       builder: (ctx) => LogoutConfirmationDialog(
         onConfirmLogout: () async {
-          await ApiService.clearSession();
-          OrderManager.cancelOrder();
-          if (!mounted) return;
-          Navigator.of(context).pushNamedAndRemoveUntil(
-            '/login',
-            (route) => false,
-          );
+          try {
+            await ApiService.logout();
+          } finally {
+            OrderManager.cancelOrder();
+            if (mounted) {
+              Navigator.of(context).pushNamedAndRemoveUntil(
+                '/login',
+                (route) => false,
+              );
+            } else {
+              AuthSessionManager.navigatorKey.currentState
+                  ?.pushNamedAndRemoveUntil('/login', (route) => false);
+            }
+          }
         },
       ),
     );
