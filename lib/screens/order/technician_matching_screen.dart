@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
-import '../../data/mock_home_data.dart';
+import '../../models/home_content_models.dart';
 import '../../data/order_manager.dart';
 import '../../models/order_booking_model.dart';
 import '../../theme/app_colors.dart';

@@ -296,5 +296,66 @@ void main() {
       );
       expect(find.text('Muat Ulang'), findsOneWidget);
     });
+
+    testWidgets('6. HTTP 422 pada konfirmasi pembayaran menampilkan dialog pesan jelas',
+        (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(440, 920);
+      tester.view.devicePixelRatio = 1.0;
+      final originalClient = ApiService.client;
+      addTearDown(() {
+        ApiService.client = originalClient;
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      SharedPreferences.setMockInitialValues({'token': 'test-token'});
+      ApiService.client = MockClient((request) async {
+        if (request.url.path.endsWith('/settings/qris')) {
+          return http.Response(
+            jsonEncode({
+              'success': true,
+              'data': {
+                'qris_url': 'https://acpair.up.railway.app/storage/qris.png',
+                'updated_at': '2026-12-21T16:00:00Z',
+              },
+            }),
+            200,
+          );
+        }
+        if (request.url.path.endsWith('/orders/99/bayar')) {
+          return http.Response(
+            jsonEncode({
+              'success': false,
+              'message': 'Pesanan sudah dibayar sebelumnya.',
+            }),
+            422,
+          );
+        }
+        return http.Response('{}', 404);
+      });
+
+      final paymentData = QrisPaymentModel(
+        orderId: '99',
+        grossAmount: 150000,
+        formattedAmount: 'Rp 150.000',
+        expiryTime: DateTime.now().add(const Duration(minutes: 15)),
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: QrisPaymentScreen(
+            paymentData: paymentData,
+            apiOrderId: 99,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Saya Sudah Bayar'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Pembayaran Tidak Dapat Diproses'), findsOneWidget);
+      expect(find.text('Pesanan sudah dibayar sebelumnya.'), findsOneWidget);
+    });
   });
 }

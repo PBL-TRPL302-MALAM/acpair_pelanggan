@@ -32,7 +32,7 @@ class ActivityHistoryItem {
     required this.price,
     required this.formattedPrice,
     required this.unitName,
-    this.address = 'Jl. Sudirman No. 42, Jakarta',
+    this.address = '',
     this.status = ServiceStatus.completed,
     this.rating = 5.0,
   });

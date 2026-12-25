@@ -76,37 +76,8 @@ class ActiveOrderModel {
   });
 }
 
-class MockHomeRepository {
-  static const List<ServiceCategoryItem> categories = [
-    ServiceCategoryItem(
-      id: 'cuci_reguler',
-      title: 'Cuci Reguler',
-      icon: Icons.wind_power_rounded,
-      backgroundColor: Color(0xFFE0F2FE),
-      iconColor: Color(0xFF0284C7),
-    ),
-    ServiceCategoryItem(
-      id: 'tambah_freon',
-      title: 'Tambah Freon',
-      icon: Icons.gas_meter_outlined,
-      backgroundColor: Color(0xFFDCFCE7),
-      iconColor: Color(0xFF16A34A),
-    ),
-    ServiceCategoryItem(
-      id: 'perbaikan_ac',
-      title: 'Perbaikan AC',
-      icon: Icons.build_circle_outlined,
-      backgroundColor: Color(0xFFE0F2FE),
-      iconColor: Color(0xFF0284C7),
-    ),
-    ServiceCategoryItem(
-      id: 'bongkar_pasang',
-      title: 'Bongkar Pasang',
-      icon: Icons.speed_rounded,
-      backgroundColor: Color(0xFFEDE9FE),
-      iconColor: Color(0xFF7C3AED),
-    ),
-  ];
+class HomeStaticContent {
+  HomeStaticContent._();
 
   static const List<GuaranteeItem> guarantees = [
     GuaranteeItem(
@@ -158,17 +129,4 @@ class MockHomeRepository {
       tagTextColor: Color(0xFFDC2626),
     ),
   ];
-
-  static const ActiveOrderModel sampleActiveOrder = ActiveOrderModel(
-    orderId: 'ORD-8821',
-    serviceTitle: 'Cuci AC 2 Unit',
-    serviceDetail: '2x Cuci AC Daikin 1 PK • Rp 150.000 (Bayar di Akhir)',
-    technicianName: 'Mas Adi Nugroho',
-    technicianRating: 4.9,
-    vehiclePlate: 'Vario B 4921 TXC',
-    certification: 'Mitra BNSP',
-    etaMinutes: 12,
-    etaTime: '14:15 WIB',
-    stepIndex: 1,
-  );
 }

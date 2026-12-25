@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:acpair_pelanggan/data/order_manager.dart';
+import 'package:acpair_pelanggan/models/home_content_models.dart';
 import 'package:acpair_pelanggan/main.dart';
 import 'package:acpair_pelanggan/screens/login_screen.dart';
 import 'package:acpair_pelanggan/screens/main_navigation_shell.dart';
@@ -162,7 +163,18 @@ void main() {
           'user_nama': 'Pelanggan Offline',
           'user_no_telepon': '081234567890',
         });
-        OrderManager.startSearchingOrder();
+        const sampleOrder = ActiveOrderModel(
+          orderId: 'ORD-8821',
+          serviceTitle: 'Cuci AC 2 Unit',
+          serviceDetail: '2x Cuci AC Daikin 1 PK',
+          technicianName: 'Mas Adi Nugroho',
+          technicianRating: 4.9,
+          vehiclePlate: 'Vario B 4921 TXC',
+          certification: 'Mitra BNSP',
+          etaMinutes: 12,
+          etaTime: '14:15 WIB',
+        );
+        OrderManager.startSearchingOrder(customOrder: sampleOrder);
 
         ApiService.client = MockClient((request) async {
           if (request.url.path.endsWith('/auth/logout')) {
@@ -215,7 +227,18 @@ void main() {
           'user_nama': 'Pelanggan Expired',
           'user_no_telepon': '081234567890',
         });
-        OrderManager.startSearchingOrder();
+        const sampleOrder = ActiveOrderModel(
+          orderId: 'ORD-8821',
+          serviceTitle: 'Cuci AC 2 Unit',
+          serviceDetail: '2x Cuci AC Daikin 1 PK',
+          technicianName: 'Mas Adi Nugroho',
+          technicianRating: 4.9,
+          vehiclePlate: 'Vario B 4921 TXC',
+          certification: 'Mitra BNSP',
+          etaMinutes: 12,
+          etaTime: '14:15 WIB',
+        );
+        OrderManager.startSearchingOrder(customOrder: sampleOrder);
         expect(OrderManager.hasActiveOrder.value, isTrue);
 
         ApiService.client = MockClient((request) async {

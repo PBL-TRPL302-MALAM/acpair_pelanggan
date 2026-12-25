@@ -5,6 +5,8 @@ class RegistrationDraft {
   final String nama;
   final String noTelepon;
   final String? email;
+  /// PIN hanya disimpan di memori selama alur registrasi/OTP aktif
+  /// dan tidak pernah diserialisasi ke penyimpanan lokal.
   final String pin;
   final String alamatDetail;
   final double lokasiLat;
@@ -19,7 +21,7 @@ class RegistrationDraft {
     required this.nama,
     required this.noTelepon,
     this.email,
-    required this.pin,
+    this.pin = '',
     required this.alamatDetail,
     required this.lokasiLat,
     required this.lokasiLng,
@@ -97,7 +99,6 @@ class RegistrationDraft {
       'no_telepon': noTelepon.trim(),
       if (normalizedEmail != null && normalizedEmail.isNotEmpty)
         'email': normalizedEmail,
-      'pin': pin.trim(),
       'alamat_detail': alamatDetail.trim(),
       'lokasi_lat': lokasiLat,
       'lokasi_lng': lokasiLng,
@@ -117,7 +118,7 @@ class RegistrationDraft {
       nama: (json['nama'] ?? '').toString().trim(),
       noTelepon: (json['no_telepon'] ?? '').toString().trim(),
       email: json['email']?.toString().trim().toLowerCase(),
-      pin: (json['pin'] ?? '').toString().trim(),
+      pin: '',
       alamatDetail: (json['alamat_detail'] ?? '').toString().trim(),
       lokasiLat: (json['lokasi_lat'] as num?)?.toDouble() ?? 0.0,
       lokasiLng: (json['lokasi_lng'] as num?)?.toDouble() ?? 0.0,

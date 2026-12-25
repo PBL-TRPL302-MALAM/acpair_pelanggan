@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../../data/mock_home_data.dart';
+import '../../../models/home_content_models.dart';
 import '../../../theme/app_colors.dart';
 
 class GuaranteeStandardSection extends StatelessWidget {
@@ -77,7 +77,7 @@ class GuaranteeStandardSection extends StatelessWidget {
 
           // 3 White Guarantee Cards Row
           Row(
-            children: MockHomeRepository.guarantees.map((item) {
+            children: HomeStaticContent.guarantees.map((item) {
               return Expanded(
                 child: Container(
                   margin: const EdgeInsets.symmetric(horizontal: 4),

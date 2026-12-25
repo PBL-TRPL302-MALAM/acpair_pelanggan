@@ -7,7 +7,7 @@ import 'activity_en_route_view.dart';
 import 'activity_in_progress_view.dart';
 import '../widgets/activity_top_bar.dart';
 import '../../payment/qris_payment_screen.dart';
-import '../../../services/mock_midtrans_service.dart';
+import '../../../models/qris_payment_model.dart';
 
 class ActivityLiveTrackingSheet extends StatefulWidget {
   final ActivityOrderState initialStage;
@@ -78,10 +78,23 @@ class _ActivityLiveTrackingSheetState extends State<ActivityLiveTrackingSheet> {
   }
 
   void _handleProceedToPayment([int rating = 5, int tipAmount = 0]) {
-    final paymentData = MockMidtransService.createTransactionFromOrder(
-      order: _order,
-      rating: rating,
+    final basePrice = _order.originalPrice +
+        (_order.isAdditionApproved ? _order.additionalFee : 0);
+    final totalAmount = basePrice + tipAmount;
+    final amountStr = totalAmount.toString().replaceAllMapped(
+          RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
+          (m) => '${m[1]}.',
+        );
+    final paymentData = QrisPaymentModel(
+      orderId: _order.orderCode.replaceAll('#', ''),
+      grossAmount: totalAmount,
+      formattedAmount: 'Rp $amountStr',
+      expiryTime: DateTime.now().add(const Duration(minutes: 15)),
+      transactionStatus: 'pending',
+      customerRating: rating,
       tipAmount: tipAmount,
+      serviceTitle: _order.serviceTitle,
+      technicianName: _order.technicianName,
     );
 
     Navigator.push(

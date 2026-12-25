@@ -256,16 +256,6 @@ class CustomerHomeScreenState extends State<CustomerHomeScreen> {
     );
   }
 
-  void _showFeedback(String msg) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(msg),
-        behavior: SnackBarBehavior.floating,
-        duration: const Duration(seconds: 2),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -390,20 +380,73 @@ class CustomerHomeScreenState extends State<CustomerHomeScreen> {
 
                         // 6. ACPair Guarantee Standard
                         GuaranteeStandardSection(
-                          onStandardInfoTap: () => _showFeedback(
-                            'ACPair Guarantee: Standar SOP bergaransi 30 hari & teknisi BNSP.',
-                          ),
+                          onStandardInfoTap: () {
+                            showDialog(
+                              context: context,
+                              builder: (ctx) => AlertDialog(
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(20),
+                                ),
+                                title: const Text(
+                                  'ACPair Guarantee Standard',
+                                  style: TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                                content: const Text(
+                                  'Setiap layanan AC dilengkapi garansi pengerjaan 30 hari, teknisi bersertifikasi BNSP, dan tarif transparan sesuai katalog.',
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    color: Color(0xFF475569),
+                                    height: 1.45,
+                                  ),
+                                ),
+                                actions: [
+                                  TextButton(
+                                    onPressed: () => Navigator.pop(ctx),
+                                    child: const Text('Mengerti'),
+                                  ),
+                                ],
+                              ),
+                            );
+                          },
                         ),
                         const SizedBox(height: 22),
 
                         // 7. Tips Perawatan AC
                         MaintenanceTipsSection(
-                          onTipTap: (tip) => _showFeedback(
-                            'Membuka artikel: ${tip.title}',
-                          ),
-                          onBacaEdukasiTap: () => _showFeedback(
-                            'Membuka pusat artikel edukasi perawatan AC.',
-                          ),
+                          onTipTap: (tip) {
+                            showDialog(
+                              context: context,
+                              builder: (ctx) => AlertDialog(
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(20),
+                                ),
+                                title: Text(
+                                  tip.title,
+                                  style: const TextStyle(
+                                    fontSize: 15.5,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                                content: Text(
+                                  'Kategori: ${tip.tag} (${tip.readTime}).\n\nLakukan pembersihan filter dan pengecekan rutin setiap 3 bulan agar performa pendinginan tetap optimal dan konsumsi listrik lebih hemat.',
+                                  style: const TextStyle(
+                                    fontSize: 13,
+                                    color: Color(0xFF475569),
+                                    height: 1.45,
+                                  ),
+                                ),
+                                actions: [
+                                  TextButton(
+                                    onPressed: () => Navigator.pop(ctx),
+                                    child: const Text('Tutup'),
+                                  ),
+                                ],
+                              ),
+                            );
+                          },
                         ),
                       ],
                     ),
@@ -422,11 +465,7 @@ class CustomerHomeScreenState extends State<CustomerHomeScreen> {
                     notificationCount: _unreadNotificationCount,
                     onNotificationTap: _showNotificationsSheet,
                     onProfileTap: () {
-                      if (widget.onOpenProfile != null) {
-                        widget.onOpenProfile!();
-                      } else {
-                        _showFeedback('Membuka profil akun pelanggan.');
-                      }
+                      widget.onOpenProfile?.call();
                     },
                   ),
                 ),
@@ -439,12 +478,8 @@ class CustomerHomeScreenState extends State<CustomerHomeScreen> {
                     bottom: 12,
                     child: ActiveOrderBottomSheet(
                       order: OrderManager.activeOrder.value!,
-                      onChatTap: () => _showFeedback(
-                        'Menghubungi Teknisi via WhatsApp ACPair...',
-                      ),
-                      onCallTap: () => _showFeedback(
-                        'Memanggil nomor telepon teknisi...',
-                      ),
+                      onChatTap: _navigateToTracking,
+                      onCallTap: _navigateToTracking,
                       onDetailTap: _navigateToTracking,
                     ),
                   ),

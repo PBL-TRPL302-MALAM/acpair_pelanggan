@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../../data/mock_home_data.dart';
+import '../../../models/home_content_models.dart';
 
 class ActiveOrderBanner extends StatelessWidget {
   final ActiveOrderModel order;

@@ -269,6 +269,14 @@ class _RegistrationOtpScreenState extends State<RegistrationOtpScreen>
       return;
     }
 
+    if (draft.pin.trim().length != 6) {
+      setState(() {
+        _errorMessage =
+            'Sesi registrasi telah dimuat ulang. Demi keamanan, silakan kembali ke formulir pendaftaran untuk memasukkan PIN Anda.';
+      });
+      return;
+    }
+
     setState(() {
       _isVerifying = true;
       _errorMessage = null;

@@ -77,7 +77,7 @@ class ActivityOrderModel {
     this.serviceTitle = '2× Cuci AC Daikin Inverter 1 PK',
     this.serviceSubtitle =
         'Pembersihan Evaporator, Fan Blower & Filter Bio-Antibakteri',
-    this.locationAddress = 'Jl. Sudirman No. 42',
+    this.locationAddress = '',
     this.roomName = 'Kamar Tidur Utama (1 PK)',
     this.technicianName = 'Mas Adi Nugroho',
     this.technicianRating = 4.9,

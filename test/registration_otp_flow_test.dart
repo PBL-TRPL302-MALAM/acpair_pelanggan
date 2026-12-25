@@ -45,11 +45,16 @@ void main() {
       expect(loaded!.nama, 'Budi Setiawan');
       expect(loaded.noTelepon, '081234567890');
       expect(loaded.email, 'budi@example.com');
-      expect(loaded.pin, '123456');
+      expect(loaded.pin, isEmpty);
       expect(loaded.alamatDetail, 'Batam Center Blok A');
       expect(loaded.lokasiLat, closeTo(1.1189, 1e-6));
       expect(loaded.lokasiLng, closeTo(104.0041, 1e-6));
       expect(loaded.remainingCooldownSeconds(), inInclusiveRange(88, 90));
+
+      final prefsBeforeClear = await SharedPreferences.getInstance();
+      final rawDraft = prefsBeforeClear.getString('registration_draft_v1') ?? '';
+      final decodedDraft = jsonDecode(rawDraft) as Map<String, dynamic>;
+      expect(decodedDraft.containsKey('pin'), isFalse);
 
       await RegistrationDraftService.clearDraft();
       expect(await RegistrationDraftService.loadDraft(), isNull);

@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../../data/mock_home_data.dart';
+import '../../../models/home_content_models.dart';
 import '../../../theme/app_colors.dart';
 
 class MaintenanceTipsSection extends StatelessWidget {
@@ -33,19 +33,21 @@ class MaintenanceTipsSection extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
               ),
             ),
-            const SizedBox(width: 8),
-            InkWell(
-              onTap: onBacaEdukasiTap,
-              borderRadius: BorderRadius.circular(8),
-              child: const Text(
-                'Baca Edukasi',
-                style: TextStyle(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w700,
-                  color: Color(0xFF0284C7),
+            if (onBacaEdukasiTap != null) ...[
+              const SizedBox(width: 8),
+              InkWell(
+                onTap: onBacaEdukasiTap,
+                borderRadius: BorderRadius.circular(8),
+                child: const Text(
+                  'Baca Edukasi',
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF0284C7),
+                  ),
                 ),
               ),
-            ),
+            ],
           ],
         ),
 
@@ -57,10 +59,10 @@ class MaintenanceTipsSection extends StatelessWidget {
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             physics: const BouncingScrollPhysics(),
-            itemCount: MockHomeRepository.tips.length,
+            itemCount: HomeStaticContent.tips.length,
             separatorBuilder: (context, index) => const SizedBox(width: 12),
             itemBuilder: (context, index) {
-              final tip = MockHomeRepository.tips[index];
+              final tip = HomeStaticContent.tips[index];
               return InkWell(
                 onTap: () => onTipTap?.call(tip),
                 borderRadius: BorderRadius.circular(18),

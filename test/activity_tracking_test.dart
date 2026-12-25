@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:acpair_pelanggan/data/order_manager.dart';
+import 'package:acpair_pelanggan/models/home_content_models.dart';
 import 'package:acpair_pelanggan/models/activity_order_model.dart';
 import 'package:acpair_pelanggan/screens/activity/customer_activity_screen.dart';
 import 'package:acpair_pelanggan/screens/activity/views/activity_arrived_view.dart';
@@ -58,7 +59,19 @@ void main() {
       });
 
       // Simulasikan ada order aktif
-      OrderManager.startSearchingOrder();
+      OrderManager.startSearchingOrder(
+        customOrder: const ActiveOrderModel(
+          orderId: 'ORD-8821',
+          serviceTitle: 'Cuci AC 2 Unit',
+          serviceDetail: '2x Cuci AC Daikin 1 PK',
+          technicianName: 'Mas Adi Nugroho',
+          technicianRating: 4.9,
+          vehiclePlate: 'Vario B 4921 TXC',
+          certification: 'Mitra BNSP',
+          etaMinutes: 12,
+          etaTime: '14:15 WIB',
+        ),
+      );
 
       await tester.pumpWidget(
         const MaterialApp(
@@ -122,7 +135,19 @@ void main() {
       });
 
       // Set order aktif
-      OrderManager.startSearchingOrder();
+      OrderManager.startSearchingOrder(
+        customOrder: const ActiveOrderModel(
+          orderId: 'ORD-8821',
+          serviceTitle: 'Cuci AC 2 Unit',
+          serviceDetail: '2x Cuci AC Daikin 1 PK',
+          technicianName: 'Mas Adi Nugroho',
+          technicianRating: 4.9,
+          vehiclePlate: 'Vario B 4921 TXC',
+          certification: 'Mitra BNSP',
+          etaMinutes: 12,
+          etaTime: '14:15 WIB',
+        ),
+      );
 
       await tester.pumpWidget(
         const MaterialApp(

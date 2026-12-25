@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../../data/mock_home_data.dart';
+import '../../../models/home_content_models.dart';
 import '../../../models/activity_order_model.dart';
 import '../widgets/active_order_card.dart';
 import '../widgets/activity_empty_state_card.dart';

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../data/order_manager.dart';
 import '../../models/qris_payment_model.dart';
 import '../../services/api_service.dart';
+import '../../theme/app_colors.dart';
 import '../../widgets/animated_tap_feedback.dart';
 import '../../widgets/app_modal_sheet.dart';
 import '../../widgets/dynamic_qris_image.dart';
@@ -29,6 +30,7 @@ class _QrisPaymentScreenState extends State<QrisPaymentScreen> {
   bool _isVerifying = false;
   bool _isLoadingQris = true;
   String? _qrisUrl;
+  String? _qrisErrorMessage;
 
   @override
   void initState() {
@@ -41,12 +43,16 @@ class _QrisPaymentScreenState extends State<QrisPaymentScreen> {
 
   Future<void> _fetchQrisSetting() async {
     if (mounted) {
-      setState(() => _isLoadingQris = true);
+      setState(() {
+        _isLoadingQris = true;
+        _qrisErrorMessage = null;
+      });
     }
     final result = await ApiService.getQrisSetting();
     if (!mounted) return;
     setState(() {
       _qrisUrl = result.qrisUrl;
+      _qrisErrorMessage = result.success ? null : result.message;
       _isLoadingQris = false;
     });
   }
@@ -247,13 +253,55 @@ class _QrisPaymentScreenState extends State<QrisPaymentScreen> {
       if (!mounted) return;
       if (res['success'] != true) {
         setState(() => _isVerifying = false);
+        final errorMsg = (res['message'] ?? 'Gagal memverifikasi pembayaran QRIS.')
+            .toString();
+        if (res['statusCode'] == 422) {
+          showDialog(
+            context: context,
+            builder: (ctx) => AlertDialog(
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(20),
+              ),
+              title: const Row(
+                children: [
+                  Icon(
+                    Icons.error_outline_rounded,
+                    color: Color(0xFFDC2626),
+                  ),
+                  SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Pembayaran Tidak Dapat Diproses',
+                      style: TextStyle(
+                        fontSize: 15.5,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              content: Text(
+                errorMsg,
+                style: const TextStyle(
+                  fontSize: 13,
+                  color: Color(0xFF475569),
+                  height: 1.4,
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(ctx),
+                  child: const Text('Mengerti'),
+                ),
+              ],
+            ),
+          );
+          return;
+        }
         ScaffoldMessenger.of(context).hideCurrentSnackBar();
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(
-              (res['message'] ?? 'Gagal memverifikasi pembayaran QRIS.')
-                  .toString(),
-            ),
+            content: Text(errorMsg),
             backgroundColor: const Color(0xFFDC2626),
             behavior: SnackBarBehavior.floating,
           ),
@@ -566,6 +614,8 @@ class _QrisPaymentScreenState extends State<QrisPaymentScreen> {
                                   qrisUrl: _qrisUrl,
                                   isLoading: _isLoadingQris,
                                   onRetry: _fetchQrisSetting,
+                                  fallbackMessage: _qrisErrorMessage ??
+                                      'QRIS belum tersedia, silakan hubungi admin',
                                   size: 226,
                                   fit: BoxFit.contain,
                                   borderRadius: 18,

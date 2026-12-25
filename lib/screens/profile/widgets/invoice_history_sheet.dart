@@ -1,60 +1,86 @@
 import 'package:flutter/material.dart';
+import '../../../models/customer_order_model.dart';
+import '../../../services/api_service.dart';
 import '../../../widgets/app_modal_sheet.dart';
 
-class InvoiceItem {
-  final String id;
-  final String invoiceNumber;
-  final String date;
-  final String title;
-  final String technician;
-  final int totalAmount;
-  final String status;
-
-  const InvoiceItem({
-    required this.id,
-    required this.invoiceNumber,
-    required this.date,
-    required this.title,
-    required this.technician,
-    required this.totalAmount,
-    required this.status,
-  });
-}
-
-class InvoiceHistorySheet extends StatelessWidget {
+class InvoiceHistorySheet extends StatefulWidget {
   const InvoiceHistorySheet({super.key});
 
-  static const List<InvoiceItem> _sampleInvoices = [
-    InvoiceItem(
-      id: 'INV-1',
-      invoiceNumber: 'INV/2025/02/1201',
-      date: '12 Feb 2025',
-      title: 'Cuci AC Daikin 1 PK • Kamar Utama',
-      technician: 'Ahmad Sopian (BNSP-AC982)',
-      totalAmount: 150000,
-      status: 'LUNAS',
-    ),
-    InvoiceItem(
-      id: 'INV-2',
-      invoiceNumber: 'INV/2025/01/0504',
-      date: '05 Jan 2025',
-      title: 'Cuci & Tambah Freon R32 • Ruang Tamu',
-      technician: 'Budi Santoso (BNSP-AC412)',
-      totalAmount: 235000,
-      status: 'LUNAS',
-    ),
-    InvoiceItem(
-      id: 'INV-3',
-      invoiceNumber: 'INV/2024/12/2009',
-      date: '20 Des 2024',
-      title: 'Perawatan Berkala LG • Kamar Anak',
-      technician: 'Ahmad Sopian (BNSP-AC982)',
-      totalAmount: 75000,
-      status: 'LUNAS',
-    ),
-  ];
+  @override
+  State<InvoiceHistorySheet> createState() => _InvoiceHistorySheetState();
+}
 
-  void _showInvoiceDetail(BuildContext context, InvoiceItem item) {
+class _InvoiceHistorySheetState extends State<InvoiceHistorySheet> {
+  bool _isLoading = true;
+  String? _errorMessage;
+  List<CustomerOrderModel> _invoices = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadInvoices();
+  }
+
+  Future<void> _loadInvoices() async {
+    if (mounted) {
+      setState(() {
+        _isLoading = true;
+        _errorMessage = null;
+      });
+    }
+    try {
+      final userId = (await ApiService.getUserId() ?? '').trim();
+      final orders = await ApiService.getPelangganOrders(userId);
+      final filtered = orders
+          .where((o) => o.isCompleted || o.isPaid)
+          .toList()
+        ..sort((a, b) => b.id.compareTo(a.id));
+      if (!mounted) return;
+      setState(() {
+        _invoices = filtered;
+        _isLoading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _errorMessage = e.toString().replaceFirst('Exception: ', '');
+        _isLoading = false;
+      });
+    }
+  }
+
+  String _invoiceNumber(CustomerOrderModel order) {
+    final parsed = DateTime.tryParse(
+      (order.createdAt ?? order.jadwal).replaceFirst(' ', 'T'),
+    );
+    final year = parsed?.year ?? DateTime.now().year;
+    final month = (parsed?.month ?? DateTime.now().month)
+        .toString()
+        .padLeft(2, '0');
+    final paddedId = order.id.toString().padLeft(4, '0');
+    return 'INV/$year/$month/$paddedId';
+  }
+
+  String _paymentStatusLabel(CustomerOrderModel order) {
+    if (order.isPaid) return 'LUNAS';
+    return 'MENUNGGU BAYAR';
+  }
+
+  String _paymentMethodLabel(CustomerOrderModel order) {
+    final raw = (order.metodePembayaran ?? '').trim();
+    if (raw.isEmpty) return 'QRIS / Tunai';
+    return raw.toUpperCase();
+  }
+
+  void _showInvoiceDetail(BuildContext context, CustomerOrderModel order) {
+    final invNo = _invoiceNumber(order);
+    final title = order.unitAcLabel.isNotEmpty
+        ? '${order.namaLayanan} • ${order.unitAcLabel}'
+        : order.namaLayanan;
+    final technician = (order.namaTeknisi ?? '').trim().isNotEmpty
+        ? order.namaTeknisi!.trim()
+        : 'Teknisi ACPair';
+
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -89,7 +115,7 @@ class InvoiceHistorySheet extends StatelessWidget {
                     ),
                   ),
                   Text(
-                    item.invoiceNumber,
+                    '$invNo (${order.orderCode})',
                     style: const TextStyle(
                       fontSize: 11,
                       color: Color(0xFF64748B),
@@ -113,31 +139,44 @@ class InvoiceHistorySheet extends StatelessWidget {
               ),
               child: Column(
                 children: [
-                  _buildDetailRow('Tanggal', item.date),
+                  _buildDetailRow('Jadwal', order.formattedJadwal),
                   const SizedBox(height: 6),
-                  _buildDetailRow('Layanan', item.title),
+                  _buildDetailRow('Layanan', title),
                   const SizedBox(height: 6),
-                  _buildDetailRow('Mitra Teknisi', item.technician),
+                  _buildDetailRow('Mitra Teknisi', technician),
                   const SizedBox(height: 6),
-                  _buildDetailRow('Metode Bayar', 'GoPay (Otomatis)'),
+                  _buildDetailRow('Metode Bayar', _paymentMethodLabel(order)),
+                  const SizedBox(height: 6),
+                  _buildDetailRow('Status', _paymentStatusLabel(order)),
+                  if (order.biayaTambahanTotal > 0) ...[
+                    const SizedBox(height: 6),
+                    _buildDetailRow('Biaya Utama', order.formattedBiayaUtama),
+                    const SizedBox(height: 6),
+                    _buildDetailRow(
+                      'Biaya Tambahan',
+                      order.formattedBiayaTambahan,
+                    ),
+                  ],
                   const Divider(height: 16, color: Color(0xFFE2E8F0)),
                   _buildDetailRow(
                     'Total Biaya',
-                    'Rp ${item.totalAmount.toString().replaceAllMapped(RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'), (m) => '${m[1]}.')}',
+                    order.formattedBiayaFinal,
                     isBold: true,
-                    highlightColor: const Color(0xFF15803D),
+                    highlightColor: order.isPaid
+                        ? const Color(0xFF15803D)
+                        : const Color(0xFF0077C8),
                   ),
                 ],
               ),
             ),
             const SizedBox(height: 10),
-            Row(
-              children: const [
+            const Row(
+              children: [
                 Icon(Icons.verified_rounded, size: 14, color: Color(0xFF16A34A)),
                 SizedBox(width: 4),
                 Expanded(
                   child: Text(
-                    'Terverifikasi resmi dengan stempel digital ACPair.',
+                    'Data transaksi disinkronkan langsung dengan sistem ACPair.',
                     style: TextStyle(fontSize: 10.5, color: Color(0xFF64748B)),
                   ),
                 ),
@@ -146,29 +185,13 @@ class InvoiceHistorySheet extends StatelessWidget {
           ],
         ),
         actions: [
-          TextButton(
+          ElevatedButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Tutup'),
-          ),
-          ElevatedButton.icon(
-            onPressed: () {
-              Navigator.pop(ctx);
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(
-                    'Fitur unduh kuitansi PDF (${item.invoiceNumber}) sedang disiapkan.',
-                  ),
-                  behavior: SnackBarBehavior.floating,
-                  duration: const Duration(seconds: 2),
-                ),
-              );
-            },
-            icon: const Icon(Icons.download_rounded, size: 16),
-            label: const Text('Unduh PDF'),
             style: ElevatedButton.styleFrom(
               backgroundColor: const Color(0xFF005D9E),
               foregroundColor: Colors.white,
             ),
+            child: const Text('Tutup'),
           ),
         ],
       ),
@@ -198,7 +221,7 @@ class InvoiceHistorySheet extends StatelessWidget {
               fontWeight: isBold ? FontWeight.w800 : FontWeight.w600,
               color: highlightColor ?? const Color(0xFF0F172A),
             ),
-            maxLines: 1,
+            maxLines: 2,
             overflow: TextOverflow.ellipsis,
           ),
         ),
@@ -208,7 +231,10 @@ class InvoiceHistorySheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final maxHeight = MediaQuery.of(context).size.height * 0.8;
+
     return Container(
+      constraints: BoxConstraints(maxHeight: maxHeight),
       padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
       decoration: const BoxDecoration(
         color: Colors.white,
@@ -225,117 +251,207 @@ class InvoiceHistorySheet extends StatelessWidget {
             iconColor: Color(0xFF475569),
             iconBgColor: Color(0xFFF1F5F9),
           ),
-
           const SizedBox(height: 14),
-
           Flexible(
-            child: ListView.separated(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              itemCount: _sampleInvoices.length,
-              separatorBuilder: (context, index) => const SizedBox(height: 10),
-              itemBuilder: (context, index) {
-                final item = _sampleInvoices[index];
-                return InkWell(
-                  onTap: () => _showInvoiceDetail(context, item),
-                  borderRadius: BorderRadius.circular(16),
-                  child: Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: const Color(0xFFE2E8F0)),
-                    ),
-                    child: Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.all(8),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFEFF6FF),
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: const Icon(
-                            Icons.description_rounded,
-                            color: Color(0xFF0077C8),
-                            size: 20,
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  Flexible(
-                                    child: Text(
-                                      item.invoiceNumber,
-                                      style: const TextStyle(
-                                        fontSize: 13,
-                                        fontWeight: FontWeight.w800,
-                                        color: Color(0xFF0F172A),
-                                      ),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 6),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 6,
-                                      vertical: 2,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: const Color(0xFFDCFCE7),
-                                      borderRadius: BorderRadius.circular(6),
-                                    ),
-                                    child: Text(
-                                      item.status,
-                                      style: const TextStyle(
-                                        fontSize: 9.5,
-                                        fontWeight: FontWeight.w700,
-                                        color: Color(0xFF15803D),
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                item.title,
-                                style: const TextStyle(
-                                  fontSize: 11,
-                                  color: Color(0xFF64748B),
-                                ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                '${item.date} • Rp ${item.totalAmount.toString().replaceAllMapped(RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'), (m) => '${m[1]}.')}',
-                                style: const TextStyle(
-                                  fontSize: 11.5,
-                                  fontWeight: FontWeight.w700,
-                                  color: Color(0xFF0077C8),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const Icon(
-                          Icons.chevron_right_rounded,
-                          color: Color(0xFF94A3B8),
-                          size: 20,
-                        ),
-                      ],
-                    ),
-                  ),
-                );
-              },
-            ),
+            child: _buildBody(),
           ),
         ],
       ),
+    );
+  }
+
+  Widget _buildBody() {
+    if (_isLoading) {
+      return const Padding(
+        padding: EdgeInsets.symmetric(vertical: 36),
+        child: Center(
+          child: CircularProgressIndicator(strokeWidth: 2.4),
+        ),
+      );
+    }
+
+    if (_errorMessage != null) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 28),
+        child: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(
+                Icons.cloud_off_rounded,
+                size: 36,
+                color: Color(0xFF94A3B8),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                _errorMessage!,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontSize: 12.5,
+                  color: Color(0xFF64748B),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextButton.icon(
+                onPressed: _loadInvoices,
+                icon: const Icon(Icons.refresh_rounded, size: 16),
+                label: const Text('Muat Ulang'),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    if (_invoices.isEmpty) {
+      return const Padding(
+        padding: EdgeInsets.symmetric(vertical: 32),
+        child: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                Icons.receipt_long_outlined,
+                size: 40,
+                color: Color(0xFF94A3B8),
+              ),
+              SizedBox(height: 10),
+              Text(
+                'Belum Ada E-Invoice',
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w800,
+                  color: Color(0xFF0F172A),
+                ),
+              ),
+              SizedBox(height: 4),
+              Text(
+                'Kuitansi transaksi akan muncul otomatis setelah pesanan servis selesai.',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 12,
+                  color: Color(0xFF64748B),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return ListView.separated(
+      shrinkWrap: true,
+      physics: const BouncingScrollPhysics(),
+      itemCount: _invoices.length,
+      separatorBuilder: (context, index) => const SizedBox(height: 10),
+      itemBuilder: (context, index) {
+        final order = _invoices[index];
+        final invNo = _invoiceNumber(order);
+        final title = order.unitAcLabel.isNotEmpty
+            ? '${order.namaLayanan} • ${order.unitAcLabel}'
+            : order.namaLayanan;
+        final isPaid = order.isPaid;
+
+        return InkWell(
+          onTap: () => _showInvoiceDetail(context, order),
+          borderRadius: BorderRadius.circular(16),
+          child: Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: const Color(0xFFE2E8F0)),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFEFF6FF),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: const Icon(
+                    Icons.description_rounded,
+                    color: Color(0xFF0077C8),
+                    size: 20,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              invNo,
+                              style: const TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w800,
+                                color: Color(0xFF0F172A),
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: isPaid
+                                  ? const Color(0xFFDCFCE7)
+                                  : const Color(0xFFFEF3C7),
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Text(
+                              _paymentStatusLabel(order),
+                              style: TextStyle(
+                                fontSize: 9.5,
+                                fontWeight: FontWeight.w700,
+                                color: isPaid
+                                    ? const Color(0xFF15803D)
+                                    : const Color(0xFFB45309),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        title,
+                        style: const TextStyle(
+                          fontSize: 11,
+                          color: Color(0xFF64748B),
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        '${order.formattedJadwal} • ${order.formattedBiayaFinal}',
+                        style: const TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFF0077C8),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const Icon(
+                  Icons.chevron_right_rounded,
+                  color: Color(0xFF94A3B8),
+                  size: 20,
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }

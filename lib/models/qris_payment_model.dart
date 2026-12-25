@@ -20,7 +20,7 @@ class QrisPaymentModel {
     this.merchantName = 'FUMI STORE',
     this.merchantLocation = 'BOTANIA GARDEN BLOK A8 NO.05',
     this.nmid = 'ID1025427509894',
-    this.qrAsset = 'icon/qris_dummy.png',
+    this.qrAsset = '',
     required this.expiryTime,
     this.transactionStatus = 'pending',
     this.customerRating = 5,

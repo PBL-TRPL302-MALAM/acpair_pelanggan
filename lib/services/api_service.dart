@@ -12,6 +12,7 @@ import '../models/notification_model.dart';
 import '../models/temuan_tambahan_model.dart';
 import '../models/unit_ac_model.dart';
 import 'auth_session_manager.dart';
+import 'session_storage.dart';
 
 class QrisSetting {
   final String? qrisUrl;
@@ -75,8 +76,6 @@ class ApiService {
 
   static const Duration _timeout = Duration(seconds: 15);
 
-  static const String _keyToken = 'token';
-  static const String _keyUserId = 'user_id';
   static const String _keyUserNama = 'user_nama';
   static const String _keyUserNoTelepon = 'user_no_telepon';
   static const String _keyUserFotoProfil = 'user_foto_profil';
@@ -1782,9 +1781,13 @@ class ApiService {
 
       return {
         'success': false,
+        'statusCode': response.statusCode,
+        if (body?['errors'] != null) 'errors': body!['errors'],
         'message': _extractErrorMessage(
           body,
-          'Gagal memproses pembayaran (HTTP ${response.statusCode}).',
+          response.statusCode == 422
+              ? 'Pembayaran tidak dapat diproses (HTTP 422). Pastikan status pesanan sudah selesai dan belum dibayar.'
+              : 'Gagal memproses pembayaran (HTTP ${response.statusCode}).',
         ),
       };
     } on TimeoutException {
@@ -1968,33 +1971,20 @@ class ApiService {
     String? role,
   }) async {
     AuthSessionManager.resetGuard();
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_keyToken, token);
-    await prefs.setString(_keyUserId, id);
-    await prefs.setString('id', id);
-    await prefs.setString(_keyUserNama, nama);
-    await prefs.setString(_keyUserNoTelepon, noTelepon);
-    await prefs.setString('role', role ?? 'pelanggan');
-    if (fotoProfil != null && fotoProfil.trim().isNotEmpty) {
-      await prefs.setString(_keyUserFotoProfil, fotoProfil.trim());
-      await prefs.setString('foto_profil', fotoProfil.trim());
-    }
+    await SessionStorage.saveSession(
+      token: token,
+      id: id,
+      nama: nama,
+      noTelepon: noTelepon,
+      fotoProfil: fotoProfil,
+      role: role,
+    );
   }
 
-  static Future<String> getUserRole() async {
-    final prefs = await SharedPreferences.getInstance();
-    final role = prefs.getString('role') ?? prefs.getString('user_role');
-    return (role != null && role.trim().isNotEmpty) ? role.trim() : 'pelanggan';
-  }
+  static Future<String> getUserRole() => SessionStorage.getUserRole();
 
   /// Mengecek apakah sesi login (`token` serta `user_id` / `id`) tersedia dan tidak kosong.
-  static Future<bool> hasActiveSession() async {
-    final prefs = await SharedPreferences.getInstance();
-    final token = (prefs.getString(_keyToken) ?? '').trim();
-    final rawUserId = prefs.get(_keyUserId) ?? prefs.get('id');
-    final userId = (rawUserId?.toString() ?? '').trim();
-    return token.isNotEmpty && userId.isNotEmpty;
-  }
+  static Future<bool> hasActiveSession() => SessionStorage.hasActiveSession();
 
   static Future<void> saveLocationData({
     String? alamat,
@@ -2022,42 +2012,24 @@ class ApiService {
     };
   }
 
-  static Future<String?> getToken() async {
-    final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString(_keyToken) ?? prefs.getString('access_token');
-    final clean = raw?.trim();
-    return (clean != null && clean.isNotEmpty) ? clean : null;
-  }
+  static Future<String?> getToken() => SessionStorage.getToken();
 
-  static Future<String?> getUserId() async {
-    final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.get(_keyUserId) ?? prefs.get('id');
-    final value = raw?.toString().trim();
-    return (value != null && value.isNotEmpty) ? value : null;
-  }
+  static Future<String?> getUserId() => SessionStorage.getUserId();
 
-  static Future<String?> getUserName() async {
-    final prefs = await SharedPreferences.getInstance();
-    return prefs.getString(_keyUserNama) ?? prefs.getString('nama');
-  }
+  static Future<String?> getUserName() => SessionStorage.getUserName();
 
-  static Future<String?> getUserPhone() async {
-    final prefs = await SharedPreferences.getInstance();
-    return prefs.getString(_keyUserNoTelepon) ?? prefs.getString('no_telepon');
-  }
+  static Future<String?> getUserPhone() => SessionStorage.getUserPhone();
 
   static Future<Map<String, String?>> getUserData() async {
     final prefs = await SharedPreferences.getInstance();
-    final rawId = prefs.get(_keyUserId) ?? prefs.get('id');
-    final userIdStr = rawId?.toString();
-    final rawFoto =
-        prefs.getString(_keyUserFotoProfil) ?? prefs.getString('foto_profil');
+    final profile = await SessionStorage.readUserProfileFields();
+    final userIdStr = profile['id'];
+    final rawFoto = profile['raw_foto_profil'];
     return {
-      'token': prefs.getString(_keyToken),
+      'token': profile['token'],
       'id': userIdStr,
-      'nama': prefs.getString(_keyUserNama) ?? prefs.getString('nama'),
-      'no_telepon':
-          prefs.getString(_keyUserNoTelepon) ?? prefs.getString('no_telepon'),
+      'nama': profile['nama'],
+      'no_telepon': profile['no_telepon'],
       'foto_profil': resolveProfilePhotoUrl(rawFoto, userId: userIdStr),
       'saved_alamat': prefs.getString(_keySavedAlamat),
     };
@@ -2065,22 +2037,52 @@ class ApiService {
 
   /// Menyusun URL gambar QRIS dengan query parameter versi dari `updated_at`
   /// agar cache gambar otomatis terbarui saat Admin mengganti QRIS di web.
+  /// Tidak menambahkan query `v` pada presigned URL agar signature tidak rusak.
   static String? buildVersionedQrisUrl(dynamic rawQrisUrl, dynamic updatedAt) {
     if (rawQrisUrl == null) return null;
     final trimmed = rawQrisUrl.toString().trim();
     if (trimmed.isEmpty || trimmed.toLowerCase() == 'null') return null;
 
     final resolved = ApiConfig.resolveUrl(trimmed);
+    final parsed = Uri.tryParse(resolved);
+    if (parsed == null) return resolved;
+
+    final hasSignedQuery = parsed.queryParameters.keys.any((k) {
+      final lower = k.toLowerCase();
+      return lower == 'x-amz-signature' ||
+          lower == 'signature' ||
+          lower == 'awsaccesskeyid' ||
+          lower == 'x-amz-credential';
+    });
+    if (hasSignedQuery) {
+      return resolved;
+    }
+
     final version = (updatedAt ?? '').toString().trim();
     if (version.isEmpty || version.toLowerCase() == 'null') {
       return resolved;
     }
 
-    final parsed = Uri.tryParse(resolved);
-    if (parsed == null) return resolved;
     final params = Map<String, String>.from(parsed.queryParameters);
     params['v'] = version;
     return parsed.replace(queryParameters: params).toString();
+  }
+
+  static bool _isRawUnsignedS3Url(String url) {
+    final parsed = Uri.tryParse(url);
+    if (parsed == null) return false;
+    final host = parsed.host.toLowerCase();
+    final isS3Host = host.contains('.s3.') ||
+        host.endsWith('s3.amazonaws.com') ||
+        host.endsWith('.r2.cloudflarestorage.com');
+    if (!isS3Host) return false;
+    final hasSignature = parsed.queryParameters.keys.any((k) {
+      final lower = k.toLowerCase();
+      return lower == 'x-amz-signature' ||
+          lower == 'signature' ||
+          lower == 'awsaccesskeyid';
+    });
+    return !hasSignature;
   }
 
   /// Mengambil konfigurasi QRIS dinamis dari `GET /api/settings/qris`.
@@ -2105,10 +2107,14 @@ class ApiService {
                 rawUpdatedAt.toLowerCase() != 'null')
             ? rawUpdatedAt
             : null;
-        final versionedUrl = buildVersionedQrisUrl(
-          dataMap['qris_url'],
-          updatedAt,
-        );
+        final rawCandidate = dataMap['qris_image_url'] ??
+            dataMap['proxy_url'] ??
+            dataMap['image_url'] ??
+            dataMap['qris_url'];
+        var versionedUrl = buildVersionedQrisUrl(rawCandidate, updatedAt);
+        if (versionedUrl != null && _isRawUnsignedS3Url(versionedUrl)) {
+          versionedUrl = '$baseUrl/settings/qris/image';
+        }
         return QrisSetting(
           qrisUrl: versionedUrl,
           updatedAt: updatedAt,
@@ -2151,19 +2157,8 @@ class ApiService {
   }
 
   static Future<void> clearSession() async {
+    await SessionStorage.clearSession();
     final prefs = await SharedPreferences.getInstance();
-    await prefs.remove(_keyToken);
-    await prefs.remove('access_token');
-    await prefs.remove(_keyUserId);
-    await prefs.remove('id');
-    await prefs.remove(_keyUserNama);
-    await prefs.remove('nama');
-    await prefs.remove(_keyUserNoTelepon);
-    await prefs.remove('no_telepon');
-    await prefs.remove(_keyUserFotoProfil);
-    await prefs.remove('foto_profil');
-    await prefs.remove('role');
-    await prefs.remove('user_role');
     await prefs.remove(_keySavedLat);
     await prefs.remove(_keySavedLng);
     await prefs.remove(_keySavedAlamat);
