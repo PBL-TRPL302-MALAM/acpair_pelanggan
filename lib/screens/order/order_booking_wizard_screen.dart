@@ -5,6 +5,7 @@ import '../../models/unit_ac_model.dart';
 import '../../services/api_service.dart';
 import '../../services/location_service.dart';
 import '../../theme/app_colors.dart';
+import '../../widgets/app_modal_sheet.dart';
 import '../main_navigation_shell.dart';
 import 'steps/order_step1_unit_view.dart';
 import 'steps/order_step2_complaint_view.dart';
@@ -276,16 +277,18 @@ class _OrderBookingWizardScreenState extends State<OrderBookingWizardScreen> {
       barrierDismissible: false,
       builder: (ctx) => StatefulBuilder(
         builder: (dialogContext, setDialogState) => AlertDialog(
+          backgroundColor: Colors.white,
+          surfaceTintColor: Colors.transparent,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(24),
           ),
-          title: const Text(
-            'Tambah Unit AC Baru',
-            style: TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.w800,
-              color: Color(0xFF0F172A),
-            ),
+          titlePadding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
+          contentPadding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+          actionsPadding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+          title: const AppDialogTitle(
+            title: 'Tambah Unit AC Baru',
+            subtitle: 'Daftarkan detail unit untuk servis lebih cepat',
+            icon: Icons.ac_unit_rounded,
           ),
           content: SingleChildScrollView(
             child: Column(
@@ -293,9 +296,9 @@ class _OrderBookingWizardScreenState extends State<OrderBookingWizardScreen> {
               children: [
                 DropdownButtonFormField<String>(
                   initialValue: selectedJenis,
-                  decoration: const InputDecoration(
+                  decoration: appDialogInputDecoration(
                     labelText: 'Jenis AC *',
-                    prefixIcon: Icon(Icons.ac_unit_rounded),
+                    prefixIcon: Icons.ac_unit_rounded,
                   ),
                   items: jenisOptions
                       .map((j) => DropdownMenuItem(value: j, child: Text(j)))
@@ -312,18 +315,18 @@ class _OrderBookingWizardScreenState extends State<OrderBookingWizardScreen> {
                 TextField(
                   controller: brandCtrl,
                   enabled: !isSaving,
-                  decoration: const InputDecoration(
+                  decoration: appDialogInputDecoration(
                     labelText: 'Merek AC *',
                     hintText: 'Contoh: Daikin, Panasonic, Sharp',
-                    prefixIcon: Icon(Icons.branding_watermark_outlined),
+                    prefixIcon: Icons.branding_watermark_outlined,
                   ),
                 ),
                 const SizedBox(height: 12),
                 DropdownButtonFormField<String>(
                   initialValue: selectedPk,
-                  decoration: const InputDecoration(
+                  decoration: appDialogInputDecoration(
                     labelText: 'Kapasitas PK *',
-                    prefixIcon: Icon(Icons.speed_rounded),
+                    prefixIcon: Icons.speed_rounded,
                   ),
                   items: pkOptions
                       .map((p) => DropdownMenuItem(value: p, child: Text(p)))
@@ -341,84 +344,113 @@ class _OrderBookingWizardScreenState extends State<OrderBookingWizardScreen> {
                   controller: noteCtrl,
                   enabled: !isSaving,
                   maxLines: 2,
-                  decoration: const InputDecoration(
+                  decoration: appDialogInputDecoration(
                     labelText: 'Catatan (Opsional)',
                     hintText: 'Contoh: Kamar Utama Lantai 2',
-                    prefixIcon: Icon(Icons.notes_rounded),
+                    prefixIcon: Icons.notes_rounded,
                   ),
                 ),
               ],
             ),
           ),
           actions: [
-            TextButton(
-              onPressed: isSaving ? null : () => Navigator.pop(ctx),
-              child: const Text('Batal'),
-            ),
-            ElevatedButton(
-              onPressed: isSaving
-                  ? null
-                  : () async {
-                      final merek = brandCtrl.text.trim();
-                      if (merek.isEmpty) {
-                        _showSnack('Silakan masukkan merek AC.');
-                        return;
-                      }
-                      if (_pelangganId.isEmpty) {
-                        if (ctx.mounted) Navigator.pop(ctx);
-                        _showSnack(
-                          'Sesi pelanggan tidak ditemukan. Silakan masuk kembali.',
-                        );
-                        return;
-                      }
-
-                      setDialogState(() => isSaving = true);
-                      final res = await ApiService.createUnitAc(
-                        pelangganId: _pelangganId,
-                        jenisAc: selectedJenis,
-                        merek: merek,
-                        kapasitasPk: selectedPk,
-                        catatan: noteCtrl.text.trim(),
-                      );
-                      if (!ctx.mounted) return;
-                      setDialogState(() => isSaving = false);
-
-                      if (res['success'] == true) {
-                        final unit = res['data'] as UnitAcModel?;
-                        if (mounted && unit != null) {
-                          setState(() {
-                            _unitAcList = [unit, ..._unitAcList];
-                            _state.selectedUnitAc = unit;
-                          });
-                        }
-                        Navigator.pop(ctx);
-                        if (mounted) {
-                          _showSnack(
-                            'Unit AC berhasil ditambahkan!',
-                            backgroundColor: AppColors.success,
-                          );
-                        }
-                      } else {
-                        _showSnack(
-                          (res['message'] ?? 'Gagal menambahkan unit AC.')
-                              .toString(),
-                        );
-                      }
-                    },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF005D9E),
-                foregroundColor: Colors.white,
-              ),
-              child: isSaving
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: isSaving ? null : () => Navigator.pop(ctx),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: AppColors.textSecondary,
+                      side: const BorderSide(color: Color(0xFFE2E8F0)),
+                      padding: const EdgeInsets.symmetric(vertical: 13),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
                       ),
-                    )
-                  : const Text('Simpan'),
+                    ),
+                    child: const Text(
+                      'Batal',
+                      style: TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: ElevatedButton(
+                    onPressed: isSaving
+                        ? null
+                        : () async {
+                            final merek = brandCtrl.text.trim();
+                            if (merek.isEmpty) {
+                              _showSnack('Silakan masukkan merek AC.');
+                              return;
+                            }
+                            if (_pelangganId.isEmpty) {
+                              if (ctx.mounted) Navigator.pop(ctx);
+                              _showSnack(
+                                'Sesi pelanggan tidak ditemukan. Silakan masuk kembali.',
+                              );
+                              return;
+                            }
+
+                            setDialogState(() => isSaving = true);
+                            final res = await ApiService.createUnitAc(
+                              pelangganId: _pelangganId,
+                              jenisAc: selectedJenis,
+                              merek: merek,
+                              kapasitasPk: selectedPk,
+                              catatan: noteCtrl.text.trim(),
+                            );
+                            if (!ctx.mounted) return;
+                            setDialogState(() => isSaving = false);
+
+                            if (res['success'] == true) {
+                              final unit = res['data'] as UnitAcModel?;
+                              if (mounted && unit != null) {
+                                setState(() {
+                                  _unitAcList = [unit, ..._unitAcList];
+                                  _state.selectedUnitAc = unit;
+                                });
+                              }
+                              Navigator.pop(ctx);
+                              if (mounted) {
+                                _showSnack(
+                                  'Unit AC berhasil ditambahkan!',
+                                  backgroundColor: AppColors.success,
+                                );
+                              }
+                            } else {
+                              _showSnack(
+                                (res['message'] ?? 'Gagal menambahkan unit AC.')
+                                    .toString(),
+                              );
+                            }
+                          },
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.primary,
+                      foregroundColor: Colors.white,
+                      elevation: 0,
+                      padding: const EdgeInsets.symmetric(vertical: 13),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                    ),
+                    child: isSaving
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              valueColor:
+                                  AlwaysStoppedAnimation<Color>(Colors.white),
+                            ),
+                          )
+                        : const Text(
+                            'Simpan',
+                            style: TextStyle(fontWeight: FontWeight.w700),
+                          ),
+                  ),
+                ),
+              ],
             ),
           ],
         ),
@@ -542,7 +574,7 @@ class _OrderBookingWizardScreenState extends State<OrderBookingWizardScreen> {
         }
       },
       child: Scaffold(
-        backgroundColor: const Color(0xFFF8FAFC),
+        backgroundColor: AppColors.pageBackground,
         body: SafeArea(
           bottom: false,
           child: Column(
@@ -583,10 +615,10 @@ class _OrderBookingWizardScreenState extends State<OrderBookingWizardScreen> {
                     const Text(
                       'Pesan Servis AC',
                       style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w900,
-                        color: Color(0xFF006699),
-                        letterSpacing: 0.2,
+                        fontSize: 17,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.brandTitle,
+                        letterSpacing: -0.3,
                       ),
                     ),
                   ],

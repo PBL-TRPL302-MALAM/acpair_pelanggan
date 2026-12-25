@@ -41,27 +41,28 @@ class _WhatsAppInputFieldState extends State<WhatsAppInputField> {
   @override
   Widget build(BuildContext context) {
     return Container(
+      height: 54,
       decoration: BoxDecoration(
-        color: AppColors.inputBackground,
-        borderRadius: BorderRadius.circular(16),
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: _isFocused ? AppColors.primaryBlue : Colors.transparent,
-          width: 1.5,
+          color: _isFocused ? AppColors.primary : const Color(0xFFE2E8F0),
+          width: _isFocused ? 1.6 : 1.2,
         ),
       ),
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           // WhatsApp Vector Icon
-          const _WhatsAppVectorIcon(size: 26),
+          const _WhatsAppVectorIcon(size: 22),
           const SizedBox(width: 12),
 
           // Vertical Divider |
           Container(
-            height: 28,
-            width: 1.5,
-            color: const Color(0xFFCBD5E1),
+            height: 22,
+            width: 1.2,
+            color: const Color(0xFFE2E8F0),
           ),
           const SizedBox(width: 12),
 
@@ -69,13 +70,13 @@ class _WhatsAppInputFieldState extends State<WhatsAppInputField> {
           const Text(
             '+62',
             style: TextStyle(
-              fontSize: 19,
+              fontSize: 15.5,
               fontWeight: FontWeight.w700,
-              color: Color(0xFF1E293B),
+              color: Color(0xFF0F172A),
               letterSpacing: 0.2,
             ),
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: 8),
 
           // Editable Phone Number Field
           Expanded(
@@ -88,19 +89,19 @@ class _WhatsAppInputFieldState extends State<WhatsAppInputField> {
                 const IndonesianPhoneNumberFormatter(),
               ],
               style: const TextStyle(
-                fontSize: 19,
-                fontWeight: FontWeight.w700,
-                color: Color(0xFF1E293B),
-                letterSpacing: 0.5,
+                fontSize: 15.5,
+                fontWeight: FontWeight.w600,
+                color: Color(0xFF0F172A),
+                letterSpacing: 0.3,
               ),
-              cursorColor: AppColors.primaryBlue,
+              cursorColor: AppColors.primary,
               decoration: const InputDecoration(
                 hintText: '812-8823-9014',
                 hintStyle: TextStyle(
-                  fontSize: 19,
-                  fontWeight: FontWeight.w600,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w500,
                   color: Color(0xFF94A3B8),
-                  letterSpacing: 0.5,
+                  letterSpacing: 0.3,
                 ),
                 border: InputBorder.none,
                 isDense: true,

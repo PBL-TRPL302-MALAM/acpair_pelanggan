@@ -79,10 +79,10 @@ class _SplashScreenState extends State<SplashScreen>
                   const Text(
                     'AcPair',
                     style: TextStyle(
-                      fontSize: 30,
-                      fontWeight: FontWeight.w900,
+                      fontSize: 26,
+                      fontWeight: FontWeight.w800,
                       color: Color(0xFF0B63B8),
-                      letterSpacing: -0.6,
+                      letterSpacing: -0.4,
                     ),
                   ),
                   const SizedBox(height: 6),
@@ -91,10 +91,10 @@ class _SplashScreenState extends State<SplashScreen>
                   const Text(
                     'DIGITAL AC SOLUTIONS',
                     style: TextStyle(
-                      fontSize: 12,
+                      fontSize: 11.5,
                       fontWeight: FontWeight.w700,
-                      color: AppColors.textSubtitle,
-                      letterSpacing: 1.6,
+                      color: AppColors.textSecondary,
+                      letterSpacing: 1.1,
                     ),
                   ),
                   const SizedBox(height: 36),

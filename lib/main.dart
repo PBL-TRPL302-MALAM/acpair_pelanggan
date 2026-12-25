@@ -37,18 +37,19 @@ class ACPairApp extends StatelessWidget {
       scaffoldMessengerKey: AuthSessionManager.scaffoldMessengerKey,
       theme: ThemeData(
         useMaterial3: true,
-        fontFamily: GoogleFonts.poppins().fontFamily,
+        fontFamily: GoogleFonts.plusJakartaSans().fontFamily,
         scaffoldBackgroundColor: AppColors.pageBackground,
         colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFF0B63B8),
-          primary: const Color(0xFF0B63B8),
+          seedColor: AppColors.primary,
+          primary: AppColors.primary,
           surface: Colors.white,
         ),
         appBarTheme: const AppBarTheme(
-          backgroundColor: Colors.transparent,
+          backgroundColor: Colors.white,
+          foregroundColor: AppColors.textPrimary,
           elevation: 0,
           scrolledUnderElevation: 0,
-          iconTheme: IconThemeData(color: AppColors.textHeadline),
+          iconTheme: IconThemeData(color: AppColors.textPrimary),
         ),
       ),
       routes: {

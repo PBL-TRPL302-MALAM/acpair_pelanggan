@@ -1,4 +1,3 @@
-import 'dart:ui' show ImageFilter;
 import 'package:flutter/material.dart';
 import '../../../theme/app_colors.dart';
 
@@ -32,46 +31,27 @@ class HomeTopBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final t = scrollProgress.clamp(0.0, 1.0);
+    final bool isScrolled = scrollProgress > 0.05;
+    final bgColor = backgroundColor ?? Colors.white;
 
-    // Color darkens smoothly as scroll progress increases:
-    // From pageBackground (#F8FAFC) to a darker slate surface (#DCE6F2)
-    final bgColor = backgroundColor ??
-        Color.lerp(
-          const Color(0xFFF8FAFC),
-          const Color(0xFFDCE6F2),
-          t,
-        )!;
-
-    final borderColor = const Color(0xFF94A3B8).withValues(alpha: 0.35 * t);
-
-    return ClipRect(
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 10 * t, sigmaY: 10 * t),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 100),
-          curve: Curves.easeOut,
-          width: double.infinity,
-          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
-          decoration: BoxDecoration(
-            color: bgColor,
-            border: Border(
-              bottom: BorderSide(
-                color: borderColor,
-                width: 1,
-              ),
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 200),
+      curve: Curves.easeOut,
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+      decoration: BoxDecoration(
+        color: bgColor,
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF0F172A).withValues(
+              alpha: isScrolled ? 0.08 : 0.03,
             ),
-            boxShadow: t > 0.05
-                ? [
-                    BoxShadow(
-                      color: const Color(0x18000000).withValues(alpha: 0.12 * t),
-                      blurRadius: 10,
-                      offset: const Offset(0, 3),
-                    ),
-                  ]
-                : null,
+            blurRadius: isScrolled ? 18 : 8,
+            offset: Offset(0, isScrolled ? 6 : 2),
           ),
-          child: Row(
+        ],
+      ),
+      child: Row(
             children: [
         // Brand Logo + Title
         Row(
@@ -198,8 +178,8 @@ class HomeTopBar extends StatelessWidget {
                 height: 40,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: const Color(0xFF0B63B8),
-                  border: Border.all(color: const Color(0xFFBEDBFE), width: 1.5),
+                  color: const Color(0xFF0066B2),
+                  border: Border.all(color: const Color(0xFFDCEEFF), width: 2),
                 ),
                 child: ClipOval(
                   child: (fotoProfil != null && fotoProfil!.trim().isNotEmpty)
@@ -248,8 +228,6 @@ class HomeTopBar extends StatelessWidget {
         ),
       ],
     ),
-  ),
-),
-);
+  );
   }
 }

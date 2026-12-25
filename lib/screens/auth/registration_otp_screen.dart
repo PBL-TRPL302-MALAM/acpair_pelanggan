@@ -386,279 +386,290 @@ class _RegistrationOtpScreenState extends State<RegistrationOtpScreen>
         draft != null;
 
     return Scaffold(
-      backgroundColor: AppColors.pageBackground,
-      appBar: AppBar(
-        title: const Text(
-          'Verifikasi OTP',
-          style: TextStyle(
-            fontSize: 17,
-            fontWeight: FontWeight.w800,
-            color: AppColors.textHeadline,
-          ),
-        ),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_rounded),
-          onPressed: _isVerifying
-              ? null
-              : () {
-                  _persistDraftInput();
-                  Navigator.of(context).pop();
-                },
-        ),
-      ),
+      backgroundColor: Colors.white,
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 440),
+            constraints: const BoxConstraints(maxWidth: 420),
             child: _isInitializing
                 ? const Center(child: CircularProgressIndicator())
                 : SingleChildScrollView(
-                    padding: const EdgeInsets.fromLTRB(24, 16, 24, 28),
+                    physics: const BouncingScrollPhysics(),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 28,
+                      vertical: 16,
+                    ),
                     child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
-                        Container(
-                          padding: const EdgeInsets.all(20),
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(20),
-                            border: Border.all(color: const Color(0xFFE2E8F0)),
-                            boxShadow: const [
-                              BoxShadow(
-                                color: Color(0x06000000),
-                                blurRadius: 12,
-                                offset: Offset(0, 4),
+                        // Top Back Button (minimalist, konsisten dengan Registrasi Step 1 & 2)
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: InkWell(
+                            onTap: _isVerifying
+                                ? null
+                                : () {
+                                    _persistDraftInput();
+                                    Navigator.of(context).pop();
+                                  },
+                            borderRadius: BorderRadius.circular(50),
+                            child: Container(
+                              width: 40,
+                              height: 40,
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                shape: BoxShape.circle,
+                                border:
+                                    Border.all(color: const Color(0xFFE2E8F0)),
                               ),
-                            ],
+                              child: const Icon(
+                                Icons.arrow_back_rounded,
+                                color: Color(0xFF0F172A),
+                                size: 20,
+                              ),
+                            ),
                           ),
-                          child: Column(
-                            children: [
-                              Container(
-                                width: 52,
-                                height: 52,
-                                decoration: const BoxDecoration(
-                                  color: Color(0xFFEFF6FF),
-                                  shape: BoxShape.circle,
-                                ),
-                                child: const Icon(
-                                  Icons.mark_email_read_outlined,
-                                  color: AppColors.primaryBlue,
-                                  size: 26,
-                                ),
+                        ),
+                        const SizedBox(height: 8),
+
+                        // Logo tanpa background (konsisten dengan Login & Step 1)
+                        SizedBox(
+                          width: 76,
+                          height: 76,
+                          child: Image.asset(
+                            'icon/logo-removebg-preview.png',
+                            fit: BoxFit.contain,
+                            errorBuilder: (context, error, stackTrace) =>
+                                const Icon(
+                              Icons.mark_email_read_outlined,
+                              color: AppColors.primary,
+                              size: 44,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+
+                        const Text(
+                          'LANGKAH 3 DARI 3 • VERIFIKASI OTP',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.primary,
+                            letterSpacing: 0.7,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+
+                        const Text(
+                          'Masukkan Kode OTP',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 22,
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.textPrimary,
+                            letterSpacing: -0.4,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          draft != null
+                              ? 'Kode verifikasi dikirim ke ${draft.contactDisplay}. Anda aman keluar aplikasi untuk mengecek email lalu kembali ke halaman ini.'
+                              : 'Data registrasi tidak tersedia.',
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            fontSize: 13,
+                            color: AppColors.textMuted,
+                            height: 1.45,
+                          ),
+                        ),
+                        if (draft != null) ...[
+                          const SizedBox(height: 16),
+                          Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.all(14),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFF8FAFC),
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(
+                                color: const Color(0xFFE2E8F0),
+                                width: 1.2,
                               ),
-                              const SizedBox(height: 14),
-                              const Text(
-                                'Masukkan Kode OTP',
-                                style: TextStyle(
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.w800,
-                                  color: AppColors.textHeadline,
-                                ),
-                              ),
-                              const SizedBox(height: 6),
-                              Text(
-                                draft != null
-                                    ? 'Kode verifikasi dikirim ke ${draft.contactDisplay}. Anda aman keluar aplikasi untuk mengecek email lalu kembali ke halaman ini.'
-                                    : 'Data registrasi tidak tersedia.',
-                                textAlign: TextAlign.center,
-                                style: const TextStyle(
-                                  fontSize: 12.5,
-                                  color: AppColors.textSubtitle,
-                                  height: 1.45,
-                                ),
-                              ),
-                              if (draft != null) ...[
-                                const SizedBox(height: 14),
-                                Container(
-                                  width: double.infinity,
-                                  padding: const EdgeInsets.all(12),
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFFF8FAFC),
-                                    borderRadius: BorderRadius.circular(12),
-                                    border: Border.all(
-                                      color: const Color(0xFFE2E8F0),
-                                    ),
-                                  ),
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        'Draft Registrasi: ${draft.nama}',
-                                        style: const TextStyle(
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.w700,
-                                          color: Color(0xFF0F172A),
-                                        ),
-                                      ),
-                                      const SizedBox(height: 2),
-                                      Text(
-                                        draft.alamatDetail,
-                                        maxLines: 2,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: const TextStyle(
-                                          fontSize: 11.5,
-                                          color: Color(0xFF64748B),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ],
-                              const SizedBox(height: 20),
-                              Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
-                                children: List.generate(_otpLength, (idx) {
-                                  return SizedBox(
-                                    width: 44,
-                                    height: 52,
-                                    child: TextField(
-                                      key: ValueKey('reg_otp_field_$idx'),
-                                      controller: _controllers[idx],
-                                      focusNode: _focusNodes[idx],
-                                      keyboardType: TextInputType.number,
-                                      textAlign: TextAlign.center,
-                                      maxLength: 1,
-                                      inputFormatters: [
-                                        FilteringTextInputFormatter.digitsOnly,
-                                      ],
-                                      style: const TextStyle(
-                                        fontSize: 20,
-                                        fontWeight: FontWeight.w800,
-                                        color: Color(0xFF0F172A),
-                                      ),
-                                      decoration: InputDecoration(
-                                        counterText: '',
-                                        filled: true,
-                                        fillColor: const Color(0xFFF8FAFC),
-                                        contentPadding: EdgeInsets.zero,
-                                        enabledBorder: OutlineInputBorder(
-                                          borderRadius:
-                                              BorderRadius.circular(12),
-                                          borderSide: const BorderSide(
-                                            color: Color(0xFFCBD5E1),
-                                          ),
-                                        ),
-                                        focusedBorder: OutlineInputBorder(
-                                          borderRadius:
-                                              BorderRadius.circular(12),
-                                          borderSide: const BorderSide(
-                                            color: AppColors.primaryBlue,
-                                            width: 1.8,
-                                          ),
-                                        ),
-                                      ),
-                                      onChanged: (val) {
-                                        if (_errorMessage != null) {
-                                          setState(() => _errorMessage = null);
-                                        }
-                                        _persistDraftInput(
-                                          clearVerification: true,
-                                        );
-                                        if (val.isNotEmpty &&
-                                            idx < _otpLength - 1) {
-                                          _focusNodes[idx + 1].requestFocus();
-                                        } else if (val.isEmpty && idx > 0) {
-                                          _focusNodes[idx - 1].requestFocus();
-                                        }
-                                      },
-                                    ),
-                                  );
-                                }),
-                              ),
-                              if (_errorMessage != null) ...[
-                                const SizedBox(height: 14),
-                                Container(
-                                  width: double.infinity,
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 12,
-                                    vertical: 10,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFFFEF2F2),
-                                    borderRadius: BorderRadius.circular(10),
-                                    border: Border.all(
-                                      color: const Color(0xFFFECACA),
-                                    ),
-                                  ),
-                                  child: Text(
-                                    _errorMessage!,
-                                    textAlign: TextAlign.center,
-                                    style: const TextStyle(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w600,
-                                      color: AppColors.error,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                              const SizedBox(height: 18),
-                              SizedBox(
-                                width: double.infinity,
-                                height: 48,
-                                child: ElevatedButton(
-                                  onPressed:
-                                      (draft == null || _isVerifying || isLocked)
-                                          ? null
-                                          : _verifyAndRegister,
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: AppColors.primaryBlue,
-                                    foregroundColor: Colors.white,
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(14),
-                                    ),
-                                    elevation: 0,
-                                  ),
-                                  child: _isVerifying
-                                      ? const SizedBox(
-                                          width: 20,
-                                          height: 20,
-                                          child: CircularProgressIndicator(
-                                            strokeWidth: 2.2,
-                                            valueColor:
-                                                AlwaysStoppedAnimation<Color>(
-                                              Colors.white,
-                                            ),
-                                          ),
-                                        )
-                                      : const Text(
-                                          'Verifikasi & Daftar',
-                                          style: TextStyle(
-                                            fontSize: 14.5,
-                                            fontWeight: FontWeight.w800,
-                                          ),
-                                        ),
-                                ),
-                              ),
-                              const SizedBox(height: 12),
-                              TextButton.icon(
-                                onPressed: canResend
-                                    ? () => _sendOtp(isResend: true)
-                                    : null,
-                                icon: _isResending
-                                    ? const SizedBox(
-                                        width: 14,
-                                        height: 14,
-                                        child: CircularProgressIndicator(
-                                          strokeWidth: 2,
-                                        ),
-                                      )
-                                    : const Icon(Icons.refresh_rounded, size: 17),
-                                label: Text(
-                                  _isResending
-                                      ? 'Mengirim ulang...'
-                                      : (isLocked
-                                          ? 'Terkunci ($_lockRemainingSeconds dtk)'
-                                          : (_remainingSeconds > 0
-                                              ? 'Kirim Ulang OTP ($_remainingSeconds dtk)'
-                                              : 'Kirim Ulang OTP')),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Draft Registrasi: ${draft.nama}',
                                   style: const TextStyle(
-                                    fontSize: 13,
+                                    fontSize: 12.5,
                                     fontWeight: FontWeight.w700,
+                                    color: Color(0xFF0F172A),
                                   ),
                                 ),
+                                const SizedBox(height: 3),
+                                Text(
+                                  draft.alamatDetail,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    color: Color(0xFF64748B),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                        const SizedBox(height: 24),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: List.generate(_otpLength, (idx) {
+                            return SizedBox(
+                              width: 46,
+                              height: 54,
+                              child: TextField(
+                                key: ValueKey('reg_otp_field_$idx'),
+                                controller: _controllers[idx],
+                                focusNode: _focusNodes[idx],
+                                keyboardType: TextInputType.number,
+                                textAlign: TextAlign.center,
+                                maxLength: 1,
+                                inputFormatters: [
+                                  FilteringTextInputFormatter.digitsOnly,
+                                ],
+                                style: const TextStyle(
+                                  fontSize: 20,
+                                  fontWeight: FontWeight.w800,
+                                  color: Color(0xFF0F172A),
+                                ),
+                                decoration: InputDecoration(
+                                  counterText: '',
+                                  filled: true,
+                                  fillColor: Colors.white,
+                                  contentPadding: EdgeInsets.zero,
+                                  enabledBorder: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(14),
+                                    borderSide: const BorderSide(
+                                      color: Color(0xFFE2E8F0),
+                                      width: 1.2,
+                                    ),
+                                  ),
+                                  focusedBorder: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(14),
+                                    borderSide: const BorderSide(
+                                      color: AppColors.primary,
+                                      width: 1.6,
+                                    ),
+                                  ),
+                                ),
+                                onChanged: (val) {
+                                  if (_errorMessage != null) {
+                                    setState(() => _errorMessage = null);
+                                  }
+                                  _persistDraftInput(
+                                    clearVerification: true,
+                                  );
+                                  if (val.isNotEmpty && idx < _otpLength - 1) {
+                                    _focusNodes[idx + 1].requestFocus();
+                                  } else if (val.isEmpty && idx > 0) {
+                                    _focusNodes[idx - 1].requestFocus();
+                                  }
+                                },
                               ),
-                            ],
+                            );
+                          }),
+                        ),
+                        if (_errorMessage != null) ...[
+                          const SizedBox(height: 16),
+                          Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 10,
+                            ),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFFEF2F2),
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(
+                                color: const Color(0xFFFECACA),
+                              ),
+                            ),
+                            child: Text(
+                              _errorMessage!,
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.error,
+                              ),
+                            ),
+                          ),
+                        ],
+                        const SizedBox(height: 24),
+                        SizedBox(
+                          width: double.infinity,
+                          height: 54,
+                          child: ElevatedButton(
+                            onPressed:
+                                (draft == null || _isVerifying || isLocked)
+                                    ? null
+                                    : _verifyAndRegister,
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppColors.primary,
+                              foregroundColor: Colors.white,
+                              disabledBackgroundColor:
+                                  AppColors.primary.withValues(alpha: 0.7),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                              elevation: 0,
+                            ),
+                            child: _isVerifying
+                                ? const SizedBox(
+                                    width: 20,
+                                    height: 20,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2.2,
+                                      valueColor: AlwaysStoppedAnimation<Color>(
+                                        Colors.white,
+                                      ),
+                                    ),
+                                  )
+                                : const Text(
+                                    'Verifikasi & Daftar',
+                                    style: TextStyle(
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        TextButton.icon(
+                          onPressed: canResend
+                              ? () => _sendOtp(isResend: true)
+                              : null,
+                          icon: _isResending
+                              ? const SizedBox(
+                                  width: 14,
+                                  height: 14,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
+                                )
+                              : const Icon(Icons.refresh_rounded, size: 17),
+                          label: Text(
+                            _isResending
+                                ? 'Mengirim ulang...'
+                                : (isLocked
+                                    ? 'Terkunci ($_lockRemainingSeconds dtk)'
+                                    : (_remainingSeconds > 0
+                                        ? 'Kirim Ulang OTP ($_remainingSeconds dtk)'
+                                        : 'Kirim Ulang OTP')),
+                            style: const TextStyle(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
                         ),
                       ],

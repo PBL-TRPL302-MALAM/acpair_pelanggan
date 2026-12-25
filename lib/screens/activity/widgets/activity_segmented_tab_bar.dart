@@ -17,11 +17,14 @@ class ActivitySegmentedTabBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: 48,
+      height: 46,
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: const Color(0xFFE8F1FC),
-        borderRadius: BorderRadius.circular(16),
+        color: const Color(0xFFEEF3F9),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: const Color(0xFFE2E8F0).withValues(alpha: 0.7),
+        ),
       ),
       child: Row(
         children: [
@@ -71,17 +74,17 @@ class ActivitySegmentedTabBar extends StatelessWidget {
       onTap: () => onTabSelected(index),
       behavior: HitTestBehavior.opaque,
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
+        duration: const Duration(milliseconds: 180),
         curve: Curves.easeOutCubic,
         decoration: BoxDecoration(
           color: isSelected ? Colors.white : Colors.transparent,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(11),
           boxShadow: isSelected
-              ? const [
+              ? [
                   BoxShadow(
-                    color: Color(0x12005D9E),
+                    color: const Color(0xFF0F172A).withValues(alpha: 0.06),
                     blurRadius: 8,
-                    offset: Offset(0, 2),
+                    offset: const Offset(0, 2),
                   ),
                 ]
               : null,
@@ -98,23 +101,23 @@ class ActivitySegmentedTabBar extends StatelessWidget {
                 Text(
                   title,
                   style: TextStyle(
-                    fontSize: 11.5,
+                    fontSize: 12.5,
                     fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
                     color: isSelected
-                        ? const Color(0xFF0077C8)
-                        : const Color(0xFF5B6E8C),
+                        ? const Color(0xFF0066B2)
+                        : const Color(0xFF64748B),
                   ),
                 ),
                 if (showBadge) ...[
-                  const SizedBox(width: 5),
+                  const SizedBox(width: 6),
                   Container(
                     padding:
-                        const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+                        const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                     decoration: BoxDecoration(
                       color: isSelected
-                          ? const Color(0xFFE2EDFB)
-                          : const Color(0xFFD6E4F7),
-                      shape: BoxShape.circle,
+                          ? const Color(0xFFE3F0FF)
+                          : const Color(0xFFE2E8F0),
+                      borderRadius: BorderRadius.circular(999),
                     ),
                     child: Text(
                       '$badgeCount',

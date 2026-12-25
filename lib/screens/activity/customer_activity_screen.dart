@@ -1204,11 +1204,11 @@ class CustomerActivityScreenState extends State<CustomerActivityScreen> {
     final visibleOrders = _visibleOrders;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: AppColors.pageBackground,
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 440),
+            constraints: const BoxConstraints(maxWidth: 460),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -1314,10 +1314,24 @@ class CustomerActivityScreenState extends State<CustomerActivityScreen> {
 
                 // 4. Orders List Content
                 Expanded(
-                  child: RefreshIndicator(
-                    onRefresh: _fetchOrders,
-                    color: AppColors.primaryBlue,
-                    child: _buildOrdersContent(visibleOrders),
+                  child: Container(
+                    decoration: const BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          AppColors.pageBackgroundGradientStart,
+                          AppColors.pageBackgroundGradientMid,
+                          AppColors.pageBackgroundGradientEnd,
+                        ],
+                        stops: [0.0, 0.45, 1.0],
+                      ),
+                    ),
+                    child: RefreshIndicator(
+                      onRefresh: _fetchOrders,
+                      color: AppColors.primary,
+                      child: _buildOrdersContent(visibleOrders),
+                    ),
                   ),
                 ),
               ],

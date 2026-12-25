@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../theme/app_colors.dart';
 import '../../utils/phone_number_formatter.dart';
+import '../../widgets/whatsapp_input_field.dart';
 import 'location_confirmation_screen.dart';
 
 class CustomerRegisterScreen extends StatefulWidget {
@@ -110,343 +111,192 @@ class _CustomerRegisterScreenState extends State<CustomerRegisterScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.pageBackground,
+      backgroundColor: Colors.white,
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 440),
+            constraints: const BoxConstraints(maxWidth: 420),
             child: SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(horizontal: 24),
+              physics: const BouncingScrollPhysics(),
+              padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  const SizedBox(height: 12),
-
-                  // Top Center Branding: ACPair / DIGITAL AC SOLUTIONS
-                  Column(
-                    children: const [
-                      Text(
-                        'ACPair',
-                        style: TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.w800,
-                          color: AppColors.brandTitle,
-                          letterSpacing: -0.3,
+                  // Top Back Button (minimalist)
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: InkWell(
+                      onTap: () => Navigator.of(context).pop(),
+                      borderRadius: BorderRadius.circular(50),
+                      child: Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: const Color(0xFFE2E8F0)),
+                        ),
+                        child: const Icon(
+                          Icons.arrow_back_rounded,
+                          color: Color(0xFF0F172A),
+                          size: 20,
                         ),
                       ),
-                      Text(
-                        'DIGITAL AC SOLUTIONS',
-                        style: TextStyle(
-                          fontSize: 9.5,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.textSubtitle,
-                          letterSpacing: 1.2,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-
-                  // Nav Bar Row: Back Button + Screen Title "Registrasi Pelanggan"
-                  Row(
-                    children: [
-                      InkWell(
-                        onTap: () => Navigator.of(context).pop(),
-                        borderRadius: BorderRadius.circular(50),
-                        child: Container(
-                          width: 44,
-                          height: 44,
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFE0EDFD),
-                            shape: BoxShape.circle,
-                            border: Border.all(color: const Color(0xFFBEDBFE)),
-                          ),
-                          child: const Icon(
-                            Icons.arrow_back,
-                            color: Color(0xFF0F172A),
-                            size: 20,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 14),
-                      const Expanded(
-                        child: Text(
-                          'Registrasi Pelanggan',
-                          style: TextStyle(
-                            fontSize: 21,
-                            fontWeight: FontWeight.w800,
-                            color: AppColors.textHeadline,
-                            letterSpacing: -0.4,
-                          ),
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 32),
-
-                  // Squircle Logo Container
-                  Container(
-                    width: 78,
-                    height: 78,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFEFF6FF),
-                      borderRadius: BorderRadius.circular(22),
-                      border: Border.all(
-                        color: const Color(0xFFDBEAFE),
-                        width: 1.5,
-                      ),
-                      boxShadow: const [
-                        BoxShadow(
-                          color: Color(0x0A0077C8),
-                          blurRadius: 14,
-                          offset: Offset(0, 4),
-                        ),
-                      ],
                     ),
-                    padding: const EdgeInsets.all(12),
+                  ),
+                  const SizedBox(height: 4),
+
+                  // Logo tanpa background, ukuran lebih besar (konsisten dengan Login)
+                  SizedBox(
+                    width: 84,
+                    height: 84,
                     child: Image.asset(
                       'icon/logo-removebg-preview.png',
                       fit: BoxFit.contain,
                       errorBuilder: (context, error, stackTrace) =>
-                          const Icon(Icons.ac_unit, size: 36, color: AppColors.primaryBlue),
-                    ),
-                  ),
-                  const SizedBox(height: 36),
-
-                  // Form Input 1: Nama Lengkap
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: RichText(
-                      text: const TextSpan(
-                        style: TextStyle(
-                          fontSize: 14.5,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.textHeadline,
-                        ),
-                        children: [
-                          TextSpan(text: 'Nama Lengkap '),
-                          TextSpan(
-                            text: '*',
-                            style: TextStyle(color: Color(0xFFEF4444)),
-                          ),
-                        ],
+                          const Icon(
+                        Icons.ac_unit_rounded,
+                        size: 50,
+                        color: AppColors.primary,
                       ),
                     ),
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 14),
 
+                  // Centered Headline & Subtitle (konsisten dengan Login)
+                  const Text(
+                    'Registrasi Pelanggan',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.textPrimary,
+                      letterSpacing: -0.4,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  const Text(
+                    'Lengkapi data diri Anda untuk membuat akun ACPair.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w500,
+                      color: AppColors.textMuted,
+                      height: 1.4,
+                    ),
+                  ),
+                  const SizedBox(height: 26),
+
+                  // Form Input 1: Nama Lengkap
                   Container(
+                    height: 54,
                     width: double.infinity,
                     decoration: BoxDecoration(
                       color: Colors.white,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: const Color(0xFFE2E8F0)),
-                      boxShadow: const [
-                        BoxShadow(
-                          color: Color(0x05000000),
-                          blurRadius: 8,
-                          offset: Offset(0, 2),
-                        ),
-                      ],
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                        color: const Color(0xFFE2E8F0),
+                        width: 1.2,
+                      ),
                     ),
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     child: Row(
                       children: [
                         const Icon(
                           Icons.person_outline_rounded,
-                          color: Color(0xFF64748B),
-                          size: 22,
+                          color: Color(0xFF0F172A),
+                          size: 21,
+                        ),
+                        const SizedBox(width: 12),
+                        Container(
+                          height: 22,
+                          width: 1.2,
+                          color: const Color(0xFFE2E8F0),
                         ),
                         const SizedBox(width: 12),
                         Expanded(
                           child: TextField(
                             controller: _nameController,
                             style: const TextStyle(
-                              fontSize: 16,
+                              fontSize: 15.5,
                               fontWeight: FontWeight.w600,
                               color: Color(0xFF0F172A),
                             ),
+                            cursorColor: AppColors.primary,
                             decoration: const InputDecoration(
-                              hintText: 'cth. Budi Setiawan',
+                              hintText: 'Nama lengkap (cth. Budi Setiawan)',
                               hintStyle: TextStyle(
-                                fontSize: 15,
+                                fontSize: 14.5,
+                                fontWeight: FontWeight.w500,
                                 color: Color(0xFF94A3B8),
                               ),
                               border: InputBorder.none,
-                              contentPadding: EdgeInsets.symmetric(vertical: 16),
+                              isDense: true,
+                              contentPadding:
+                                  EdgeInsets.symmetric(vertical: 14),
                             ),
                           ),
                         ),
                       ],
                     ),
                   ),
-                  const SizedBox(height: 22),
+                  const SizedBox(height: 14),
 
-                  // Form Input 2: Nomor WhatsApp / Handphone
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: RichText(
-                      text: const TextSpan(
-                        style: TextStyle(
-                          fontSize: 14.5,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.textHeadline,
-                        ),
-                        children: [
-                          TextSpan(text: 'Nomor WhatsApp / Handphone '),
-                          TextSpan(
-                            text: '*',
-                            style: TextStyle(color: Color(0xFFEF4444)),
-                          ),
-                        ],
-                      ),
-                    ),
+                  // Form Input 2: Nomor WhatsApp (seragam dengan halaman Login)
+                  WhatsAppInputField(
+                    controller: _phoneController,
                   ),
                   const SizedBox(height: 8),
 
-                  // Split Phone Input Box
-                  Row(
-                    children: [
-                      // Prefix Box +62
-                      Container(
-                        height: 56,
-                        width: 76,
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(color: const Color(0xFFE2E8F0)),
-                        ),
-                        child: const Center(
-                          child: Text(
-                            '+62',
-                            style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w700,
-                              color: Color(0xFF0F172A),
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-
-                      // Number Input Box
-                      Expanded(
-                        child: Container(
-                          height: 56,
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(16),
-                            border: Border.all(color: const Color(0xFFE2E8F0)),
-                            boxShadow: const [
-                              BoxShadow(
-                                color: Color(0x05000000),
-                                blurRadius: 8,
-                                offset: Offset(0, 2),
-                              ),
-                            ],
-                          ),
-                          padding: const EdgeInsets.symmetric(horizontal: 16),
-                          child: Center(
-                            child: TextField(
-                              controller: _phoneController,
-                              keyboardType: TextInputType.phone,
-                              inputFormatters: [
-                                FilteringTextInputFormatter.allow(
-                                  RegExp(r'[0-9\-]'),
-                                ),
-                                const IndonesianPhoneNumberFormatter(),
-                              ],
-                              style: const TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w700,
-                                color: Color(0xFF0F172A),
-                                letterSpacing: 0.3,
-                              ),
-                              decoration: const InputDecoration(
-                                hintText: '876-5432-2345',
-                                hintStyle: TextStyle(
-                                  fontSize: 15,
-                                  color: Color(0xFF94A3B8),
-                                ),
-                                border: InputBorder.none,
-                                isDense: true,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-
                   // Info Note
-                  Row(
+                  const Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
-                    children: const [
+                    children: [
                       Icon(
                         Icons.info_outline_rounded,
-                        size: 15,
-                        color: Color(0xFF0284C7),
+                        size: 14,
+                        color: AppColors.primary,
                       ),
                       SizedBox(width: 6),
                       Expanded(
                         child: Text(
                           'Digunakan untuk verifikasi OTP & laporan servis resmi.',
                           style: TextStyle(
-                            fontSize: 12.5,
-                            color: Color(0xFF64748B),
+                            fontSize: 12,
+                            color: AppColors.textMuted,
                             height: 1.3,
                           ),
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 22),
+                  const SizedBox(height: 14),
 
-                  // Form Input 2b: Email Wajib untuk Verifikasi OTP Registrasi
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: RichText(
-                      text: const TextSpan(
-                        style: TextStyle(
-                          fontSize: 14.5,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.textHeadline,
-                        ),
-                        children: [
-                          TextSpan(text: 'Email (Verifikasi OTP) '),
-                          TextSpan(
-                            text: '*',
-                            style: TextStyle(color: Color(0xFFEF4444)),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-
+                  // Form Input 3: Email (Verifikasi OTP)
                   Container(
+                    height: 54,
                     width: double.infinity,
                     decoration: BoxDecoration(
                       color: Colors.white,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: const Color(0xFFE2E8F0)),
-                      boxShadow: const [
-                        BoxShadow(
-                          color: Color(0x05000000),
-                          blurRadius: 8,
-                          offset: Offset(0, 2),
-                        ),
-                      ],
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                        color: const Color(0xFFE2E8F0),
+                        width: 1.2,
+                      ),
                     ),
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     child: Row(
                       children: [
                         const Icon(
                           Icons.email_outlined,
-                          color: Color(0xFF64748B),
-                          size: 22,
+                          color: Color(0xFF0F172A),
+                          size: 21,
+                        ),
+                        const SizedBox(width: 12),
+                        Container(
+                          height: 22,
+                          width: 1.2,
+                          color: const Color(0xFFE2E8F0),
                         ),
                         const SizedBox(width: 12),
                         Expanded(
@@ -460,77 +310,63 @@ class _CustomerRegisterScreenState extends State<CustomerRegisterScreen> {
                               fontWeight: FontWeight.w600,
                               color: Color(0xFF0F172A),
                             ),
+                            cursorColor: AppColors.primary,
                             decoration: const InputDecoration(
-                              hintText: 'cth. budi@email.com',
+                              hintText: 'Email aktif (cth. budi@email.com)',
                               hintStyle: TextStyle(
-                                fontSize: 15,
+                                fontSize: 14.5,
+                                fontWeight: FontWeight.w500,
                                 color: Color(0xFF94A3B8),
                               ),
                               border: InputBorder.none,
-                              contentPadding: EdgeInsets.symmetric(vertical: 16),
+                              isDense: true,
+                              contentPadding:
+                                  EdgeInsets.symmetric(vertical: 14),
                             ),
                           ),
                         ),
                       ],
                     ),
                   ),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: 8),
                   const Align(
                     alignment: Alignment.centerLeft,
                     child: Text(
                       'Kode OTP dikirim ke email ini. Login harian tetap memakai nomor telepon & PIN.',
                       style: TextStyle(
                         fontSize: 12,
-                        color: Color(0xFF64748B),
+                        color: AppColors.textMuted,
                         height: 1.3,
                       ),
                     ),
                   ),
-                  const SizedBox(height: 22),
+                  const SizedBox(height: 14),
 
-                  // Form Input 3: PIN Keamanan (6 Digit)
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: RichText(
-                      text: const TextSpan(
-                        style: TextStyle(
-                          fontSize: 14.5,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.textHeadline,
-                        ),
-                        children: [
-                          TextSpan(text: 'PIN Keamanan (6 Digit) '),
-                          TextSpan(
-                            text: '*',
-                            style: TextStyle(color: Color(0xFFEF4444)),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-
+                  // Form Input 4: PIN Keamanan (6 Digit)
                   Container(
+                    height: 54,
                     width: double.infinity,
                     decoration: BoxDecoration(
                       color: Colors.white,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: const Color(0xFFE2E8F0)),
-                      boxShadow: const [
-                        BoxShadow(
-                          color: Color(0x05000000),
-                          blurRadius: 8,
-                          offset: Offset(0, 2),
-                        ),
-                      ],
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                        color: const Color(0xFFE2E8F0),
+                        width: 1.2,
+                      ),
                     ),
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     child: Row(
                       children: [
                         const Icon(
                           Icons.lock_outline_rounded,
-                          color: Color(0xFF64748B),
-                          size: 22,
+                          color: Color(0xFF0F172A),
+                          size: 21,
+                        ),
+                        const SizedBox(width: 12),
+                        Container(
+                          height: 22,
+                          width: 1.2,
+                          color: const Color(0xFFE2E8F0),
                         ),
                         const SizedBox(width: 12),
                         Expanded(
@@ -546,19 +382,22 @@ class _CustomerRegisterScreenState extends State<CustomerRegisterScreen> {
                               fontSize: 16,
                               fontWeight: FontWeight.w700,
                               color: Color(0xFF0F172A),
-                              letterSpacing: 3.0,
+                              letterSpacing: 3.5,
                             ),
+                            cursorColor: AppColors.primary,
                             decoration: const InputDecoration(
                               hintText: 'Masukkan 6 digit PIN',
                               hintStyle: TextStyle(
-                                fontSize: 15,
+                                fontSize: 14.5,
                                 fontWeight: FontWeight.w500,
                                 color: Color(0xFF94A3B8),
                                 letterSpacing: 0,
                               ),
                               counterText: '',
                               border: InputBorder.none,
-                              contentPadding: EdgeInsets.symmetric(vertical: 16),
+                              isDense: true,
+                              contentPadding:
+                                  EdgeInsets.symmetric(vertical: 14),
                             ),
                           ),
                         ),
@@ -567,7 +406,7 @@ class _CustomerRegisterScreenState extends State<CustomerRegisterScreen> {
                             _obscurePin
                                 ? Icons.visibility_off_outlined
                                 : Icons.visibility_outlined,
-                            color: const Color(0xFF64748B),
+                            color: const Color(0xFF94A3B8),
                             size: 20,
                           ),
                           onPressed: () {
@@ -578,69 +417,72 @@ class _CustomerRegisterScreenState extends State<CustomerRegisterScreen> {
                       ],
                     ),
                   ),
-                  const SizedBox(height: 32),
+                  const SizedBox(height: 26),
 
-                  // Primary CTA Button
+                  // Primary CTA Button (konsisten dengan Login)
                   SizedBox(
                     width: double.infinity,
-                    height: 52,
+                    height: 54,
                     child: ElevatedButton(
                       onPressed: _handleSubmit,
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF0077C8),
+                        backgroundColor: AppColors.primary,
                         foregroundColor: Colors.white,
                         elevation: 0,
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
+                          borderRadius: BorderRadius.circular(14),
                         ),
                       ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: const [
-                          Flexible(
-                            child: Text(
-                              'Daftar & Verifikasi Nomor WhatsApp',
-                              style: TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w700,
-                                letterSpacing: 0.2,
-                              ),
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                          SizedBox(width: 8),
-                          Icon(Icons.arrow_forward_rounded, size: 19),
-                        ],
+                      child: const Text(
+                        'Daftar & Verifikasi Nomor WhatsApp',
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0.2,
+                        ),
+                        overflow: TextOverflow.ellipsis,
                       ),
                     ),
                   ),
                   const SizedBox(height: 24),
 
-                  // Link: Sudah memiliki akun ACPair? Masuk di sini
+                  // Footer Link: Sudah memiliki akun ACPair? Masuk di sini
                   InkWell(
                     onTap: () {
                       Navigator.of(context).popUntil((route) => route.isFirst);
                     },
-                    child: RichText(
-                      text: const TextSpan(
-                        style: TextStyle(
-                          fontSize: 14,
-                          color: Color(0xFF64748B),
-                        ),
-                        children: [
-                          TextSpan(text: 'Sudah memiliki akun ACPair? '),
-                          TextSpan(
-                            text: 'Masuk di sini',
+                    borderRadius: BorderRadius.circular(8),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        vertical: 4,
+                        horizontal: 6,
+                      ),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: RichText(
+                          text: const TextSpan(
                             style: TextStyle(
-                              fontWeight: FontWeight.w700,
-                              color: Color(0xFF0077C8),
+                              fontSize: 13.5,
+                              color: AppColors.textMuted,
                             ),
+                            children: [
+                              TextSpan(text: 'Sudah memiliki akun ACPair? '),
+                              TextSpan(
+                                text: 'Masuk di sini',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.primary,
+                                  decoration: TextDecoration.underline,
+                                  decorationColor: AppColors.primary,
+                                ),
+                              ),
+                            ],
                           ),
-                        ],
+                        ),
                       ),
                     ),
                   ),
-                  const SizedBox(height: 32),
+                  const SizedBox(height: 24),
                 ],
               ),
             ),

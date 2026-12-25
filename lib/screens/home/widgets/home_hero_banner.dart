@@ -22,7 +22,7 @@ class HomeHeroBanner extends StatelessWidget {
             Color(0xFF0284C7),
           ],
         ),
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(17),
         boxShadow: const [
           BoxShadow(
             color: Color(0x200055A5),
@@ -32,7 +32,7 @@ class HomeHeroBanner extends StatelessWidget {
         ],
       ),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(17),
         child: Stack(
           clipBehavior: Clip.hardEdge,
           children: [
@@ -82,39 +82,6 @@ class HomeHeroBanner extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        // Yellow Badge: ⭐ TERPERCAYA
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 9,
-                            vertical: 3.5,
-                          ),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFFBBF24),
-                            borderRadius: BorderRadius.circular(20),
-                          ),
-                          child: const Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                Icons.star_rounded,
-                                size: 13,
-                                color: Color(0xFF78350F),
-                              ),
-                              SizedBox(width: 3),
-                              Text(
-                                'TERPERCAYA',
-                                style: TextStyle(
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w800,
-                                  color: Color(0xFF78350F),
-                                  letterSpacing: 0.4,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-
                         // Title
                         const Text(
                           'Service AC Terpercaya',

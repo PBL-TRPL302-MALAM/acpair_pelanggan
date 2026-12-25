@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../models/notification_model.dart';
 import '../../../theme/app_colors.dart';
+import '../../../widgets/app_modal_sheet.dart';
 
 class NotificationsSheet extends StatefulWidget {
   final List<NotificationModel> notifications;
@@ -77,85 +78,33 @@ class _NotificationsSheetState extends State<NotificationsSheet> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const SizedBox(height: 12),
-
-            // Top Drag Handle
-            Center(
-              child: Container(
-                width: 44,
-                height: 4.5,
-                decoration: BoxDecoration(
-                  color: const Color(0xFFCBD5E1),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-              ),
-            ),
-
-            const SizedBox(height: 14),
-
-            // Header Row: Title + Notification Count Badge + Close Button
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: Row(
-                children: [
-                  Container(
-                    width: 36,
-                    height: 36,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFE0F2FE),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: const Icon(
-                      Icons.notifications_rounded,
-                      color: Color(0xFF0284C7),
-                      size: 20,
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  const Text(
-                    'Notifikasi',
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.textHeadline,
-                      letterSpacing: -0.3,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  if (_items.isNotEmpty)
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFEF4444),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Text(
-                        '${_items.length}',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w800,
+              padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
+              child: AppModalHeader(
+                title: 'Notifikasi',
+                icon: Icons.notifications_rounded,
+                trailing: _items.isNotEmpty
+                    ? Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 3,
                         ),
-                      ),
-                    ),
-                  const Spacer(),
-                  IconButton(
-                    icon: const Icon(
-                      Icons.close_rounded,
-                      color: Color(0xFF64748B),
-                      size: 22,
-                    ),
-                    onPressed: () => Navigator.of(context).pop(),
-                    tooltip: 'Tutup',
-                  ),
-                ],
+                        decoration: BoxDecoration(
+                          color: AppColors.badgeRedBg,
+                          borderRadius: BorderRadius.circular(99),
+                        ),
+                        child: Text(
+                          '${_items.length} Baru',
+                          style: const TextStyle(
+                            color: AppColors.badgeRedText,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      )
+                    : null,
               ),
             ),
-
-            const Divider(height: 20, color: Color(0xFFE2E8F0)),
 
             // Notification List or Empty State with Pull-To-Refresh
             Expanded(

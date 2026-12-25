@@ -269,12 +269,28 @@ class CustomerHomeScreenState extends State<CustomerHomeScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
-      body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 440),
-            child: Stack(
+      backgroundColor: AppColors.pageBackground,
+      body: Container(
+        width: double.infinity,
+        height: double.infinity,
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              AppColors.pageBackgroundGradientStart,
+              AppColors.pageBackgroundGradientMid,
+              AppColors.pageBackgroundGradientEnd,
+            ],
+            stops: [0.0, 0.45, 1.0],
+          ),
+        ),
+        child: SafeArea(
+          bottom: false,
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 460),
+              child: Stack(
               children: [
                 // 1. Scrollable Content (starts right beneath the fixed top bar)
                 RefreshIndicator(
@@ -437,6 +453,7 @@ class CustomerHomeScreenState extends State<CustomerHomeScreen> {
           ),
         ),
       ),
+    ),
     );
   }
 }

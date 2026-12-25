@@ -4,6 +4,7 @@ import '../../data/order_manager.dart';
 import '../../models/qris_payment_model.dart';
 import '../../services/api_service.dart';
 import '../../widgets/animated_tap_feedback.dart';
+import '../../widgets/app_modal_sheet.dart';
 import '../../widgets/dynamic_qris_image.dart';
 
 class QrisPaymentScreen extends StatefulWidget {
@@ -128,7 +129,7 @@ class _QrisPaymentScreenState extends State<QrisPaymentScreen> {
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (ctx) => Container(
-        padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
+        padding: const EdgeInsets.fromLTRB(20, 14, 20, 32),
         decoration: const BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
@@ -137,26 +138,12 @@ class _QrisPaymentScreenState extends State<QrisPaymentScreen> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                const Expanded(
-                  child: Text(
-                    'Panduan Pembayaran QRIS',
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w800,
-                      color: Color(0xFF0F172A),
-                    ),
-                  ),
-                ),
-                IconButton(
-                  icon: const Icon(Icons.close_rounded),
-                  onPressed: () => Navigator.pop(ctx),
-                ),
-              ],
+            const AppModalHeader(
+              title: 'Panduan Pembayaran QRIS',
+              subtitle: 'Langkah mudah bayar melalui QRIS',
+              icon: Icons.qr_code_2_rounded,
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 16),
             _buildHelpStep(
               '1',
               'Buka Aplikasi E-Wallet / Mobile Banking',
@@ -413,7 +400,7 @@ class _QrisPaymentScreenState extends State<QrisPaymentScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFEDF2F7),
+      backgroundColor: AppColors.pageBackground,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
@@ -466,11 +453,12 @@ class _QrisPaymentScreenState extends State<QrisPaymentScreen> {
                           decoration: BoxDecoration(
                             color: Colors.white,
                             borderRadius: BorderRadius.circular(20),
+                            border: Border.all(color: AppColors.border),
                             boxShadow: const [
                               BoxShadow(
-                                color: Color(0x08000000),
-                                blurRadius: 10,
-                                offset: Offset(0, 3),
+                                color: Color(0x0A0F172A),
+                                blurRadius: 12,
+                                offset: Offset(0, 4),
                               ),
                             ],
                           ),

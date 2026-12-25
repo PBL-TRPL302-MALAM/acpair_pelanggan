@@ -437,73 +437,89 @@ class _ForgotPinScreenState extends State<ForgotPinScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.pageBackground,
-      appBar: AppBar(
-        title: const Text(
-          'Lupa PIN',
-          style: TextStyle(
-            fontSize: 17,
-            fontWeight: FontWeight.w800,
-            color: AppColors.textHeadline,
-          ),
-        ),
-      ),
+      backgroundColor: Colors.white,
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 440),
+            constraints: const BoxConstraints(maxWidth: 420),
             child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(24, 12, 24, 28),
-              child: Container(
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  color: AppColors.cardWhite,
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: AppColors.borderLight),
-                  boxShadow: const [
-                    BoxShadow(
-                      color: Color(0x06000000),
-                      blurRadius: 12,
-                      offset: Offset(0, 4),
-                    ),
-                  ],
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _buildStepHeader(),
-                    const SizedBox(height: 18),
-                    if (_step == _ForgotPinStep.enterEmail)
-                      _buildEmailStep()
-                    else if (_step == _ForgotPinStep.verifyOtp)
-                      _buildOtpStep()
-                    else
-                      _buildResetPinStep(),
-                    if (_errorMessage != null) ...[
-                      const SizedBox(height: 14),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 10,
-                        ),
+              physics: const BouncingScrollPhysics(),
+              padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: InkWell(
+                      onTap: () => Navigator.of(context).pop(),
+                      borderRadius: BorderRadius.circular(50),
+                      child: Container(
+                        width: 40,
+                        height: 40,
                         decoration: BoxDecoration(
-                          color: const Color(0xFFFEF2F2),
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(color: const Color(0xFFFECACA)),
+                          color: Colors.white,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: const Color(0xFFE2E8F0)),
                         ),
-                        child: Text(
-                          _errorMessage!,
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.error,
-                          ),
+                        child: const Icon(
+                          Icons.arrow_back_rounded,
+                          color: Color(0xFF0F172A),
+                          size: 20,
                         ),
                       ),
-                    ],
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Center(
+                    child: SizedBox(
+                      width: 80,
+                      height: 80,
+                      child: Image.asset(
+                        'icon/logo-removebg-preview.png',
+                        fit: BoxFit.contain,
+                        errorBuilder: (context, error, stackTrace) =>
+                            const Icon(
+                          Icons.ac_unit_rounded,
+                          size: 48,
+                          color: AppColors.primary,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  _buildStepHeader(),
+                  const SizedBox(height: 26),
+                  if (_step == _ForgotPinStep.enterEmail)
+                    _buildEmailStep()
+                  else if (_step == _ForgotPinStep.verifyOtp)
+                    _buildOtpStep()
+                  else
+                    _buildResetPinStep(),
+                  if (_errorMessage != null) ...[
+                    const SizedBox(height: 16),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 10,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFEF2F2),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: const Color(0xFFFECACA)),
+                      ),
+                      child: Text(
+                        _errorMessage!,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.error,
+                        ),
+                      ),
+                    ),
                   ],
-                ),
+                  const SizedBox(height: 24),
+                ],
               ),
             ),
           ),
@@ -513,23 +529,19 @@ class _ForgotPinScreenState extends State<ForgotPinScreen>
   }
 
   Widget _buildStepHeader() {
-    final IconData icon;
     final String title;
     final String subtitle;
 
     switch (_step) {
       case _ForgotPinStep.enterEmail:
-        icon = Icons.mark_email_unread_outlined;
         title = 'Reset PIN via Email';
         subtitle =
             'Masukkan email yang terdaftar pada akun Anda untuk menerima kode OTP reset PIN.';
       case _ForgotPinStep.verifyOtp:
-        icon = Icons.verified_user_outlined;
         title = 'Verifikasi OTP Email';
         subtitle =
             'Masukkan 6-digit kode OTP yang dikirim ke ${_emailController.text.trim()}. Anda aman keluar aplikasi untuk mengecek email.';
       case _ForgotPinStep.resetPin:
-        icon = Icons.lock_reset_rounded;
         title = 'Buat PIN Baru';
         subtitle =
             'Masukkan 6-digit PIN keamanan baru Anda lalu konfirmasi ulang.';
@@ -537,22 +549,14 @@ class _ForgotPinScreenState extends State<ForgotPinScreen>
 
     return Column(
       children: [
-        Container(
-          width: 52,
-          height: 52,
-          decoration: const BoxDecoration(
-            color: AppColors.badgeBackground,
-            shape: BoxShape.circle,
-          ),
-          child: Icon(icon, color: AppColors.primaryBlue, size: 26),
-        ),
-        const SizedBox(height: 12),
         Text(
           title,
+          textAlign: TextAlign.center,
           style: const TextStyle(
-            fontSize: 18,
+            fontSize: 22,
             fontWeight: FontWeight.w800,
-            color: AppColors.textHeadline,
+            color: AppColors.textPrimary,
+            letterSpacing: -0.4,
           ),
         ),
         const SizedBox(height: 6),
@@ -560,8 +564,9 @@ class _ForgotPinScreenState extends State<ForgotPinScreen>
           subtitle,
           textAlign: TextAlign.center,
           style: const TextStyle(
-            fontSize: 12.5,
-            color: AppColors.textSubtitle,
+            fontSize: 13.5,
+            fontWeight: FontWeight.w500,
+            color: AppColors.textMuted,
             height: 1.45,
           ),
         ),
@@ -576,73 +581,134 @@ class _ForgotPinScreenState extends State<ForgotPinScreen>
         const Text(
           'Email Terdaftar *',
           style: TextStyle(
-            fontSize: 13.5,
+            fontSize: 13,
             fontWeight: FontWeight.w700,
-            color: AppColors.textHeadline,
+            color: AppColors.textPrimary,
           ),
         ),
         const SizedBox(height: 8),
         Container(
+          height: 54,
           decoration: BoxDecoration(
-            color: AppColors.inputBackground,
+            color: Colors.white,
             borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: AppColors.borderLight),
+            border: Border.all(color: const Color(0xFFE2E8F0), width: 1.2),
           ),
-          padding: const EdgeInsets.symmetric(horizontal: 14),
-          child: TextField(
-            key: const ValueKey('forgot_pin_email_field'),
-            controller: _emailController,
-            keyboardType: TextInputType.emailAddress,
-            autocorrect: false,
-            decoration: const InputDecoration(
-              icon: Icon(Icons.email_outlined, color: AppColors.textSubtitle),
-              hintText: 'cth. budi@email.com',
-              border: InputBorder.none,
-              contentPadding: EdgeInsets.symmetric(vertical: 14),
-            ),
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Row(
+            children: [
+              const Icon(
+                Icons.email_outlined,
+                color: Color(0xFF0F172A),
+                size: 21,
+              ),
+              const SizedBox(width: 12),
+              Container(
+                height: 22,
+                width: 1.2,
+                color: const Color(0xFFE2E8F0),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: TextField(
+                  key: const ValueKey('forgot_pin_email_field'),
+                  controller: _emailController,
+                  keyboardType: TextInputType.emailAddress,
+                  autocorrect: false,
+                  style: const TextStyle(
+                    fontSize: 15.5,
+                    fontWeight: FontWeight.w600,
+                    color: Color(0xFF0F172A),
+                  ),
+                  cursorColor: AppColors.primary,
+                  decoration: const InputDecoration(
+                    hintText: 'cth. budi@email.com',
+                    hintStyle: TextStyle(
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w500,
+                      color: Color(0xFF94A3B8),
+                    ),
+                    border: InputBorder.none,
+                    isDense: true,
+                    contentPadding: EdgeInsets.symmetric(vertical: 14),
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 16),
         const Text(
           'Nomor WhatsApp (Opsional)',
           style: TextStyle(
             fontSize: 13,
             fontWeight: FontWeight.w700,
-            color: AppColors.textHeadline,
+            color: AppColors.textPrimary,
           ),
         ),
         const SizedBox(height: 8),
         Container(
+          height: 54,
           decoration: BoxDecoration(
-            color: AppColors.inputBackground,
+            color: Colors.white,
             borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: AppColors.borderLight),
+            border: Border.all(color: const Color(0xFFE2E8F0), width: 1.2),
           ),
-          padding: const EdgeInsets.symmetric(horizontal: 14),
-          child: TextField(
-            key: const ValueKey('forgot_pin_phone_field'),
-            controller: _phoneController,
-            keyboardType: TextInputType.phone,
-            inputFormatters: [
-              FilteringTextInputFormatter.allow(RegExp(r'[0-9\-]')),
-              const IndonesianPhoneNumberFormatter(),
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Row(
+            children: [
+              const Icon(
+                Icons.phone_android_rounded,
+                color: Color(0xFF0F172A),
+                size: 21,
+              ),
+              const SizedBox(width: 12),
+              Container(
+                height: 22,
+                width: 1.2,
+                color: const Color(0xFFE2E8F0),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: TextField(
+                  key: const ValueKey('forgot_pin_phone_field'),
+                  controller: _phoneController,
+                  keyboardType: TextInputType.phone,
+                  inputFormatters: [
+                    FilteringTextInputFormatter.allow(RegExp(r'[0-9\-]')),
+                    const IndonesianPhoneNumberFormatter(),
+                  ],
+                  style: const TextStyle(
+                    fontSize: 15.5,
+                    fontWeight: FontWeight.w600,
+                    color: Color(0xFF0F172A),
+                  ),
+                  cursorColor: AppColors.primary,
+                  decoration: const InputDecoration(
+                    hintText: '0812-3456-7890',
+                    hintStyle: TextStyle(
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w500,
+                      color: Color(0xFF94A3B8),
+                    ),
+                    border: InputBorder.none,
+                    isDense: true,
+                    contentPadding: EdgeInsets.symmetric(vertical: 14),
+                  ),
+                ),
+              ),
             ],
-            decoration: const InputDecoration(
-              icon: Icon(Icons.phone_android_rounded, color: AppColors.textSubtitle),
-              hintText: '0812-3456-7890',
-              border: InputBorder.none,
-              contentPadding: EdgeInsets.symmetric(vertical: 14),
-            ),
           ),
         ),
-        const SizedBox(height: 18),
+        const SizedBox(height: 24),
         SizedBox(
-          height: 48,
+          height: 54,
           child: ElevatedButton(
             onPressed: _isLoading ? null : () => _handleSendOtp(),
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.primaryBlue,
+              backgroundColor: AppColors.primary,
               foregroundColor: Colors.white,
+              disabledBackgroundColor: AppColors.primary.withValues(alpha: 0.7),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(14),
               ),
@@ -660,8 +726,8 @@ class _ForgotPinScreenState extends State<ForgotPinScreen>
                 : const Text(
                     'Kirim OTP Email',
                     style: TextStyle(
-                      fontSize: 14.5,
-                      fontWeight: FontWeight.w800,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
           ),
@@ -680,8 +746,8 @@ class _ForgotPinScreenState extends State<ForgotPinScreen>
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: List.generate(_otpLength, (idx) {
             return SizedBox(
-              width: 44,
-              height: 52,
+              width: 46,
+              height: 54,
               child: TextField(
                 key: ValueKey('forgot_pin_otp_field_$idx'),
                 controller: _otpControllers[idx],
@@ -693,22 +759,25 @@ class _ForgotPinScreenState extends State<ForgotPinScreen>
                 style: const TextStyle(
                   fontSize: 20,
                   fontWeight: FontWeight.w800,
-                  color: AppColors.textDark,
+                  color: AppColors.textPrimary,
                 ),
                 decoration: InputDecoration(
                   counterText: '',
                   filled: true,
-                  fillColor: AppColors.inputBackground,
+                  fillColor: Colors.white,
                   contentPadding: EdgeInsets.zero,
                   enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: const BorderSide(color: AppColors.dividerColor),
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: const BorderSide(
+                      color: Color(0xFFE2E8F0),
+                      width: 1.2,
+                    ),
                   ),
                   focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(14),
                     borderSide: const BorderSide(
-                      color: AppColors.primaryBlue,
-                      width: 1.8,
+                      color: AppColors.primary,
+                      width: 1.6,
                     ),
                   ),
                 ),
@@ -727,14 +796,15 @@ class _ForgotPinScreenState extends State<ForgotPinScreen>
             );
           }),
         ),
-        const SizedBox(height: 18),
+        const SizedBox(height: 24),
         SizedBox(
-          height: 48,
+          height: 54,
           child: ElevatedButton(
             onPressed: (_isLoading || isLocked) ? null : _handleVerifyOtp,
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.primaryBlue,
+              backgroundColor: AppColors.primary,
               foregroundColor: Colors.white,
+              disabledBackgroundColor: AppColors.primary.withValues(alpha: 0.7),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(14),
               ),
@@ -752,13 +822,13 @@ class _ForgotPinScreenState extends State<ForgotPinScreen>
                 : const Text(
                     'Verifikasi OTP',
                     style: TextStyle(
-                      fontSize: 14.5,
-                      fontWeight: FontWeight.w800,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
           ),
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 14),
         TextButton.icon(
           onPressed: canResend ? () => _handleSendOtp(isResend: true) : null,
           icon: const Icon(Icons.refresh_rounded, size: 17),
@@ -768,7 +838,7 @@ class _ForgotPinScreenState extends State<ForgotPinScreen>
                 : (_remainingSeconds > 0
                     ? 'Kirim Ulang OTP ($_remainingSeconds dtk)'
                     : 'Kirim Ulang OTP'),
-            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+            style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700),
           ),
         ),
       ],
@@ -782,23 +852,34 @@ class _ForgotPinScreenState extends State<ForgotPinScreen>
         const Text(
           'PIN Baru (6 Digit) *',
           style: TextStyle(
-            fontSize: 13.5,
+            fontSize: 13,
             fontWeight: FontWeight.w700,
-            color: AppColors.textHeadline,
+            color: AppColors.textPrimary,
           ),
         ),
         const SizedBox(height: 8),
         Container(
+          height: 54,
           decoration: BoxDecoration(
-            color: AppColors.inputBackground,
+            color: Colors.white,
             borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: AppColors.borderLight),
+            border: Border.all(color: const Color(0xFFE2E8F0), width: 1.2),
           ),
-          padding: const EdgeInsets.symmetric(horizontal: 14),
+          padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Row(
             children: [
-              const Icon(Icons.lock_outline_rounded, color: AppColors.textSubtitle),
-              const SizedBox(width: 10),
+              const Icon(
+                Icons.lock_outline_rounded,
+                color: Color(0xFF0F172A),
+                size: 21,
+              ),
+              const SizedBox(width: 12),
+              Container(
+                height: 22,
+                width: 1.2,
+                color: const Color(0xFFE2E8F0),
+              ),
+              const SizedBox(width: 12),
               Expanded(
                 child: TextField(
                   key: const ValueKey('forgot_pin_new_pin_field'),
@@ -808,14 +889,21 @@ class _ForgotPinScreenState extends State<ForgotPinScreen>
                   maxLength: 6,
                   inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                   style: const TextStyle(
-                    fontSize: 17,
+                    fontSize: 16,
                     fontWeight: FontWeight.w700,
-                    letterSpacing: 3.0,
+                    color: Color(0xFF0F172A),
+                    letterSpacing: 3.5,
                   ),
+                  cursorColor: AppColors.primary,
                   decoration: const InputDecoration(
                     hintText: '••••••',
+                    hintStyle: TextStyle(
+                      fontSize: 16,
+                      color: Color(0xFF94A3B8),
+                    ),
                     counterText: '',
                     border: InputBorder.none,
+                    isDense: true,
                     contentPadding: EdgeInsets.symmetric(vertical: 14),
                   ),
                 ),
@@ -825,36 +913,48 @@ class _ForgotPinScreenState extends State<ForgotPinScreen>
                   _obscureNewPin
                       ? Icons.visibility_off_outlined
                       : Icons.visibility_outlined,
-                  color: AppColors.textSubtitle,
+                  color: const Color(0xFF94A3B8),
                   size: 20,
                 ),
                 onPressed: () =>
                     setState(() => _obscureNewPin = !_obscureNewPin),
+                splashRadius: 20,
               ),
             ],
           ),
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 16),
         const Text(
           'Konfirmasi PIN Baru (6 Digit) *',
           style: TextStyle(
-            fontSize: 13.5,
+            fontSize: 13,
             fontWeight: FontWeight.w700,
-            color: AppColors.textHeadline,
+            color: AppColors.textPrimary,
           ),
         ),
         const SizedBox(height: 8),
         Container(
+          height: 54,
           decoration: BoxDecoration(
-            color: AppColors.inputBackground,
+            color: Colors.white,
             borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: AppColors.borderLight),
+            border: Border.all(color: const Color(0xFFE2E8F0), width: 1.2),
           ),
-          padding: const EdgeInsets.symmetric(horizontal: 14),
+          padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Row(
             children: [
-              const Icon(Icons.lock_outline_rounded, color: AppColors.textSubtitle),
-              const SizedBox(width: 10),
+              const Icon(
+                Icons.lock_outline_rounded,
+                color: Color(0xFF0F172A),
+                size: 21,
+              ),
+              const SizedBox(width: 12),
+              Container(
+                height: 22,
+                width: 1.2,
+                color: const Color(0xFFE2E8F0),
+              ),
+              const SizedBox(width: 12),
               Expanded(
                 child: TextField(
                   key: const ValueKey('forgot_pin_confirm_pin_field'),
@@ -864,14 +964,21 @@ class _ForgotPinScreenState extends State<ForgotPinScreen>
                   maxLength: 6,
                   inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                   style: const TextStyle(
-                    fontSize: 17,
+                    fontSize: 16,
                     fontWeight: FontWeight.w700,
-                    letterSpacing: 3.0,
+                    color: Color(0xFF0F172A),
+                    letterSpacing: 3.5,
                   ),
+                  cursorColor: AppColors.primary,
                   decoration: const InputDecoration(
                     hintText: '••••••',
+                    hintStyle: TextStyle(
+                      fontSize: 16,
+                      color: Color(0xFF94A3B8),
+                    ),
                     counterText: '',
                     border: InputBorder.none,
+                    isDense: true,
                     contentPadding: EdgeInsets.symmetric(vertical: 14),
                   ),
                 ),
@@ -881,23 +988,25 @@ class _ForgotPinScreenState extends State<ForgotPinScreen>
                   _obscureConfirmPin
                       ? Icons.visibility_off_outlined
                       : Icons.visibility_outlined,
-                  color: AppColors.textSubtitle,
+                  color: const Color(0xFF94A3B8),
                   size: 20,
                 ),
                 onPressed: () =>
                     setState(() => _obscureConfirmPin = !_obscureConfirmPin),
+                splashRadius: 20,
               ),
             ],
           ),
         ),
-        const SizedBox(height: 18),
+        const SizedBox(height: 24),
         SizedBox(
-          height: 48,
+          height: 54,
           child: ElevatedButton(
             onPressed: _isLoading ? null : _handleResetPin,
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.primaryBlue,
+              backgroundColor: AppColors.primary,
               foregroundColor: Colors.white,
+              disabledBackgroundColor: AppColors.primary.withValues(alpha: 0.7),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(14),
               ),
@@ -915,8 +1024,8 @@ class _ForgotPinScreenState extends State<ForgotPinScreen>
                 : const Text(
                     'Simpan PIN Baru',
                     style: TextStyle(
-                      fontSize: 14.5,
-                      fontWeight: FontWeight.w800,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
           ),

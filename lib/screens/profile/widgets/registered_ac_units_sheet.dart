@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../models/unit_ac_model.dart';
 import '../../../services/api_service.dart';
+import '../../../widgets/app_modal_sheet.dart';
 
 class RegisteredAcUnitsSheet extends StatefulWidget {
   final String pelangganId;
@@ -68,94 +69,44 @@ class _RegisteredAcUnitsSheetState extends State<RegisteredAcUnitsSheet> {
       constraints: BoxConstraints(
         maxHeight: MediaQuery.of(context).size.height * 0.82,
       ),
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+      padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
       decoration: const BoxDecoration(
-        color: Color(0xFFF8FAFC),
+        color: Colors.white,
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Drag handle
-          Center(
-            child: Container(
-              width: 38,
-              height: 4,
-              decoration: BoxDecoration(
-                color: const Color(0xFFCBD5E1),
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-          ),
-          const SizedBox(height: 14),
-
-          // Header
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Expanded(
-                child: Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(6),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFE0F2FE),
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: const Icon(
-                        Icons.ac_unit_rounded,
-                        color: Color(0xFF0077C8),
-                        size: 20,
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text(
-                            'Unit AC Saya',
-                            style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w800,
-                              color: Color(0xFF0F172A),
-                            ),
-                          ),
-                          Text(
-                            '${_units.length} Unit AC Terdaftar',
-                            style: const TextStyle(
-                              fontSize: 11.5,
-                              color: Color(0xFF64748B),
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
+          AppModalHeader(
+            title: 'Unit AC Saya',
+            subtitle: '${_units.length} Unit AC Terdaftar',
+            icon: Icons.ac_unit_rounded,
+            trailing: InkWell(
+              onTap: _isLoading ? null : _fetchUnits,
+              borderRadius: BorderRadius.circular(99),
+              child: Container(
+                width: 34,
+                height: 34,
+                decoration: const BoxDecoration(
+                  color: Color(0xFFF1F5F9),
+                  shape: BoxShape.circle,
                 ),
-              ),
-              IconButton(
-                tooltip: 'Muat ulang',
-                icon: _isLoading
-                    ? const SizedBox(
-                        width: 18,
-                        height: 18,
+                child: _isLoading
+                    ? const Padding(
+                        padding: EdgeInsets.all(9),
                         child: CircularProgressIndicator(
                           strokeWidth: 2,
-                          color: Color(0xFF0077C8),
+                          color: Color(0xFF0073B7),
                         ),
                       )
-                    : const Icon(Icons.refresh_rounded, color: Color(0xFF64748B)),
-                onPressed: _isLoading ? null : _fetchUnits,
+                    : const Icon(
+                        Icons.refresh_rounded,
+                        size: 18,
+                        color: Color(0xFF475569),
+                      ),
               ),
-              IconButton(
-                icon: const Icon(Icons.close_rounded, color: Color(0xFF64748B)),
-                onPressed: () => Navigator.pop(context),
-              ),
-            ],
+            ),
           ),
 
           const SizedBox(height: 16),

@@ -7,6 +7,7 @@ import '../../models/user_profile_model.dart';
 import '../../services/api_service.dart';
 import '../../services/auth_session_manager.dart';
 import '../../theme/app_colors.dart';
+import '../../widgets/app_modal_sheet.dart';
 import '../order/order_booking_wizard_screen.dart';
 import 'dialogs/logout_confirmation_dialog.dart';
 import 'widgets/profile_header_card.dart';
@@ -274,16 +275,18 @@ class CustomerProfileScreenState extends State<CustomerProfileScreen> {
       barrierDismissible: false,
       builder: (ctx) => StatefulBuilder(
         builder: (dialogContext, setDialogState) => AlertDialog(
+          backgroundColor: Colors.white,
+          surfaceTintColor: Colors.transparent,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(24),
           ),
-          title: const Text(
-            'Daftarkan Unit AC Baru',
-            style: TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.w800,
-              color: Color(0xFF0F172A),
-            ),
+          titlePadding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
+          contentPadding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+          actionsPadding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+          title: const AppDialogTitle(
+            title: 'Daftarkan Unit AC Baru',
+            subtitle: 'Simpan unit AC agar pemesanan lebih praktis',
+            icon: Icons.ac_unit_rounded,
           ),
           content: SingleChildScrollView(
             child: Column(
@@ -292,9 +295,9 @@ class CustomerProfileScreenState extends State<CustomerProfileScreen> {
               children: [
                 DropdownButtonFormField<String>(
                   initialValue: selectedJenis,
-                  decoration: const InputDecoration(
+                  decoration: appDialogInputDecoration(
                     labelText: 'Jenis AC *',
-                    prefixIcon: Icon(Icons.ac_unit_rounded),
+                    prefixIcon: Icons.ac_unit_rounded,
                   ),
                   items: jenisOptions
                       .map((j) => DropdownMenuItem(value: j, child: Text(j)))
@@ -311,18 +314,18 @@ class CustomerProfileScreenState extends State<CustomerProfileScreen> {
                 TextField(
                   controller: brandCtrl,
                   enabled: !isSaving,
-                  decoration: const InputDecoration(
+                  decoration: appDialogInputDecoration(
                     labelText: 'Merek AC *',
                     hintText: 'Contoh: Daikin, Panasonic, Sharp, LG',
-                    prefixIcon: Icon(Icons.branding_watermark_outlined),
+                    prefixIcon: Icons.branding_watermark_outlined,
                   ),
                 ),
                 const SizedBox(height: 12),
                 DropdownButtonFormField<String>(
                   initialValue: selectedPk,
-                  decoration: const InputDecoration(
+                  decoration: appDialogInputDecoration(
                     labelText: 'Kapasitas PK *',
-                    prefixIcon: Icon(Icons.speed_rounded),
+                    prefixIcon: Icons.speed_rounded,
                   ),
                   items: pkOptions
                       .map((p) => DropdownMenuItem(value: p, child: Text(p)))
@@ -340,10 +343,10 @@ class CustomerProfileScreenState extends State<CustomerProfileScreen> {
                   controller: noteCtrl,
                   enabled: !isSaving,
                   maxLines: 2,
-                  decoration: const InputDecoration(
+                  decoration: appDialogInputDecoration(
                     labelText: 'Catatan (Opsional)',
                     hintText: 'Contoh: Kamar Utama Lantai 2',
-                    prefixIcon: Icon(Icons.notes_rounded),
+                    prefixIcon: Icons.notes_rounded,
                   ),
                 ),
               ],
@@ -528,16 +531,18 @@ class CustomerProfileScreenState extends State<CustomerProfileScreen> {
       barrierDismissible: false,
       builder: (ctx) => StatefulBuilder(
         builder: (dialogContext, setDialogState) => AlertDialog(
+          backgroundColor: Colors.white,
+          surfaceTintColor: Colors.transparent,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(24),
           ),
-          title: const Text(
-            'Ubah Profil Pelanggan',
-            style: TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.w800,
-              color: Color(0xFF0F172A),
-            ),
+          titlePadding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
+          contentPadding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+          actionsPadding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+          title: const AppDialogTitle(
+            title: 'Ubah Profil Pelanggan',
+            subtitle: 'Perbarui nama tampilan akun Anda',
+            icon: Icons.person_outline_rounded,
           ),
           content: SingleChildScrollView(
             child: Column(
@@ -546,18 +551,18 @@ class CustomerProfileScreenState extends State<CustomerProfileScreen> {
                 TextField(
                   controller: nameCtrl,
                   enabled: !isSaving,
-                  decoration: const InputDecoration(
+                  decoration: appDialogInputDecoration(
                     labelText: 'Nama Lengkap',
-                    prefixIcon: Icon(Icons.person_outline_rounded),
+                    prefixIcon: Icons.person_outline_rounded,
                   ),
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: 12),
                 TextField(
                   controller: phoneCtrl,
                   enabled: false,
-                  decoration: const InputDecoration(
+                  decoration: appDialogInputDecoration(
                     labelText: 'Nomor WhatsApp',
-                    prefixIcon: Icon(Icons.phone_outlined),
+                    prefixIcon: Icons.phone_outlined,
                     helperText: 'Nomor WhatsApp terikat dengan akun login',
                   ),
                 ),
@@ -862,11 +867,11 @@ class CustomerProfileScreenState extends State<CustomerProfileScreen> {
         : 'Belum ada alamat tersimpan — ketuk untuk mengatur';
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: AppColors.pageBackground,
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 440),
+            constraints: const BoxConstraints(maxWidth: 460),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -969,10 +974,23 @@ class CustomerProfileScreenState extends State<CustomerProfileScreen> {
 
                 // Scrollable Content with Pull-to-Refresh
                 Expanded(
-                  child: RefreshIndicator(
-                    onRefresh: _loadProfile,
-                    color: const Color(0xFF0077C8),
-                    child: ListView(
+                  child: Container(
+                    decoration: const BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          AppColors.pageBackgroundGradientStart,
+                          AppColors.pageBackgroundGradientMid,
+                          AppColors.pageBackgroundGradientEnd,
+                        ],
+                        stops: [0.0, 0.45, 1.0],
+                      ),
+                    ),
+                    child: RefreshIndicator(
+                      onRefresh: _loadProfile,
+                      color: AppColors.primary,
+                      child: ListView(
                       physics: const AlwaysScrollableScrollPhysics(
                         parent: BouncingScrollPhysics(),
                       ),
@@ -1091,38 +1109,33 @@ class CustomerProfileScreenState extends State<CustomerProfileScreen> {
                         const SizedBox(height: 24),
 
                         // 6. Tombol Logout
-                        InkWell(
-                          onTap: _confirmLogout,
-                          borderRadius: BorderRadius.circular(18),
-                          child: Container(
-                            width: double.infinity,
-                            padding: const EdgeInsets.symmetric(vertical: 14),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFFEF2F2),
-                              borderRadius: BorderRadius.circular(18),
-                              border: Border.all(
-                                color: const Color(0xFFFECACA),
-                                width: 1.2,
+                        SizedBox(
+                          width: double.infinity,
+                          height: 50,
+                          child: OutlinedButton.icon(
+                            onPressed: _confirmLogout,
+                            icon: const Icon(
+                              Icons.logout_rounded,
+                              size: 19,
+                              color: Color(0xFFDC2626),
+                            ),
+                            label: const Text(
+                              'Keluar dari Akun',
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w800,
+                                color: Color(0xFFDC2626),
                               ),
                             ),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: const [
-                                Icon(
-                                  Icons.logout_rounded,
-                                  color: Color(0xFFDC2626),
-                                  size: 18,
-                                ),
-                                SizedBox(width: 8),
-                                Text(
-                                  'Keluar dari Akun',
-                                  style: TextStyle(
-                                    fontSize: 13.5,
-                                    fontWeight: FontWeight.w800,
-                                    color: Color(0xFFDC2626),
-                                  ),
-                                ),
-                              ],
+                            style: OutlinedButton.styleFrom(
+                              side: const BorderSide(
+                                color: Color(0xFFFCA5A5),
+                                width: 1.3,
+                              ),
+                              backgroundColor: const Color(0xFFFEF2F2),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(16),
+                              ),
                             ),
                           ),
                         ),
@@ -1155,6 +1168,7 @@ class CustomerProfileScreenState extends State<CustomerProfileScreen> {
                       ],
                     ),
                   ),
+                ),
                 ),
               ],
             ),
