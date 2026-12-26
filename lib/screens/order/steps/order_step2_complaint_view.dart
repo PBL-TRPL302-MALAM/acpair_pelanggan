@@ -27,13 +27,17 @@ class OrderStep2ComplaintView extends StatelessWidget {
     );
     if (picked != null) {
       state.scheduleType = ScheduleType.reservation;
-      state.scheduledDateTime = DateTime(
+      var candidate = DateTime(
         picked.year,
         picked.month,
         picked.day,
         state.scheduledDateTime.hour,
         state.scheduledDateTime.minute,
       );
+      if (candidate.isBefore(now)) {
+        candidate = now.add(const Duration(minutes: 30));
+      }
+      state.scheduledDateTime = candidate;
       onStateChanged();
     }
   }
@@ -44,14 +48,31 @@ class OrderStep2ComplaintView extends StatelessWidget {
       initialTime: TimeOfDay.fromDateTime(state.scheduledDateTime),
     );
     if (picked != null) {
-      state.scheduleType = ScheduleType.reservation;
-      state.scheduledDateTime = DateTime(
+      final now = DateTime.now();
+      final candidate = DateTime(
         state.scheduledDateTime.year,
         state.scheduledDateTime.month,
         state.scheduledDateTime.day,
         picked.hour,
         picked.minute,
       );
+      if (candidate.isBefore(now)) {
+        if (context.mounted) {
+          ScaffoldMessenger.of(context)
+            ..clearSnackBars()
+            ..showSnackBar(
+              const SnackBar(
+                content: Text(
+                  'Jam jadwal untuk hari ini tidak boleh melewati waktu sekarang.',
+                ),
+                behavior: SnackBarBehavior.floating,
+              ),
+            );
+        }
+        return;
+      }
+      state.scheduleType = ScheduleType.reservation;
+      state.scheduledDateTime = candidate;
       onStateChanged();
     }
   }

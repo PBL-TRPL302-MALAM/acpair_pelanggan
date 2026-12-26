@@ -439,10 +439,12 @@ class CustomerOrderModel {
   String get formattedBiayaFinal => formatRupiah(biayaFinal);
 
   String get formattedJadwal {
-    final parsed = DateTime.tryParse(jadwal.replaceFirst(' ', 'T'));
+    final raw = jadwal.trim();
+    final parsed = DateTime.tryParse(raw.replaceFirst(' ', 'T'));
     if (parsed == null) {
-      return jadwal.isNotEmpty ? jadwal : '-';
+      return raw.isNotEmpty ? raw : '-';
     }
+    final local = parsed.toLocal();
     const months = [
       'Jan',
       'Feb',
@@ -457,11 +459,11 @@ class CustomerOrderModel {
       'Nov',
       'Des',
     ];
-    final dd = parsed.day.toString().padLeft(2, '0');
-    final mon = months[parsed.month - 1];
-    final hh = parsed.hour.toString().padLeft(2, '0');
-    final mm = parsed.minute.toString().padLeft(2, '0');
-    return '$dd $mon ${parsed.year} • $hh:$mm WIB';
+    final dd = local.day.toString().padLeft(2, '0');
+    final mon = months[local.month - 1];
+    final hh = local.hour.toString().padLeft(2, '0');
+    final mm = local.minute.toString().padLeft(2, '0');
+    return '$dd $mon ${local.year} • $hh:$mm WIB';
   }
 
   static String formatRupiah(double amount) {
