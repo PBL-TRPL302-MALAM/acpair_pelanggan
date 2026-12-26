@@ -7,6 +7,7 @@ import '../../services/location_service.dart';
 import '../../theme/app_colors.dart';
 import '../../widgets/app_modal_sheet.dart';
 import '../main_navigation_shell.dart';
+import '../profile/customer_profile_screen.dart';
 import 'steps/order_step1_unit_view.dart';
 import 'steps/order_step2_complaint_view.dart';
 import 'steps/order_step3_summary_view.dart';
@@ -243,6 +244,30 @@ class _OrderBookingWizardScreenState extends State<OrderBookingWizardScreen> {
         setState(() => _state.addressDetail = resolved);
       }
     }
+  }
+
+  Future<void> _openProfileAddressSettings() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => Scaffold(
+          appBar: AppBar(
+            title: const Text(
+              'Pengaturan Alamat & Profil',
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            backgroundColor: Colors.white,
+            foregroundColor: AppColors.textHeadline,
+            elevation: 0.5,
+          ),
+          body: const CustomerProfileScreen(),
+        ),
+      ),
+    );
+    if (!mounted) return;
+    await _loadSavedProfileLocation();
   }
 
   void _showSnack(String message, {Color backgroundColor = AppColors.error}) {
@@ -707,6 +732,7 @@ class _OrderBookingWizardScreenState extends State<OrderBookingWizardScreen> {
           key: const ValueKey(3),
           state: _state,
           onStateChanged: () => setState(() {}),
+          onChangeAddressTap: _openProfileAddressSettings,
         );
     }
   }

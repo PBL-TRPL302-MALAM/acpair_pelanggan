@@ -9,11 +9,15 @@ import '../../../widgets/interactive_map_preview.dart';
 class OrderStep3SummaryView extends StatefulWidget {
   final OrderBookingState state;
   final VoidCallback onStateChanged;
+  final VoidCallback? onChangeAddressTap;
+  final bool showManualGpsButton;
 
   const OrderStep3SummaryView({
     super.key,
     required this.state,
     required this.onStateChanged,
+    this.onChangeAddressTap,
+    this.showManualGpsButton = false,
   });
 
   @override
@@ -87,49 +91,37 @@ class _OrderStep3SummaryViewState extends State<OrderStep3SummaryView> {
     }
   }
 
-  void _showEditAddressDialog(BuildContext context) {
-    final controller = TextEditingController(text: state.addressDetail);
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Text(
-          'Ubah Detail Alamat Servis',
-          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+  String _formatCleanAddress(String raw) {
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty) return '';
+    final seen = <String>{};
+    final parts = <String>[];
+    for (final segment in trimmed.split(',')) {
+      final clean = segment.trim().replaceAll(RegExp(r'\s+'), ' ');
+      if (clean.isEmpty) continue;
+      final key = clean.toLowerCase();
+      if (seen.add(key)) {
+        parts.add(clean);
+      }
+    }
+    return parts.join(', ');
+  }
+
+  void _handleChangeAddressTap(BuildContext context) {
+    if (widget.onChangeAddressTap != null) {
+      widget.onChangeAddressTap!();
+      return;
+    }
+    ScaffoldMessenger.of(context)
+      ..clearSnackBars()
+      ..showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Perubahan alamat dilakukan melalui menu Pengaturan / Profil.',
+          ),
+          behavior: SnackBarBehavior.floating,
         ),
-        content: SingleChildScrollView(
-          child: TextField(
-            controller: controller,
-            maxLines: 3,
-            decoration: const InputDecoration(
-              border: OutlineInputBorder(),
-              hintText: 'Masukkan alamat lengkap pengerjaan...',
-            ),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Batal'),
-          ),
-          ElevatedButton(
-            onPressed: () {
-              final text = controller.text.trim();
-              if (text.isNotEmpty) {
-                setState(() => state.addressDetail = text);
-                widget.onStateChanged();
-              }
-              Navigator.pop(ctx);
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF006699),
-              foregroundColor: Colors.white,
-            ),
-            child: const Text('Simpan'),
-          ),
-        ],
-      ),
-    );
+      );
   }
 
   @override
@@ -352,13 +344,13 @@ class _OrderStep3SummaryViewState extends State<OrderStep3SummaryView> {
               ),
               AnimatedTapFeedback(
                 scaleFactor: 0.92,
-                onTap: () => _showEditAddressDialog(context),
+                onTap: () => _handleChangeAddressTap(context),
                 child: const Padding(
                   padding: EdgeInsets.symmetric(horizontal: 4, vertical: 2),
                   child: Row(
                     children: [
                       Icon(
-                        Icons.edit_outlined,
+                        Icons.settings_outlined,
                         size: 14,
                         color: Color(0xFF006699),
                       ),
@@ -378,9 +370,11 @@ class _OrderStep3SummaryViewState extends State<OrderStep3SummaryView> {
             ],
           ),
           const SizedBox(height: 6),
-          const Text(
-            'Geser atau ketuk peta untuk memindahkan pin lokasi servis.',
-            style: TextStyle(
+          Text(
+            widget.showManualGpsButton
+                ? 'Menggunakan alamat tersimpan. Geser peta atau gunakan GPS jika perlu.'
+                : 'Menggunakan alamat tersimpan di profil. Ubah alamat melalui Pengaturan Profil.',
+            style: const TextStyle(
               fontSize: 11.5,
               color: Color(0xFF64748B),
             ),
@@ -393,10 +387,15 @@ class _OrderStep3SummaryViewState extends State<OrderStep3SummaryView> {
             selectedLocation: currentLatLng,
             height: 200,
             pinLabel: 'Lokasi Servis AC',
+            interactive: widget.showManualGpsButton,
+            showGpsButton: widget.showManualGpsButton,
+            showFullscreenButton: widget.showManualGpsButton,
             isLoadingGps: _isLoadingGps,
-            onLocationChanged: _updateLocationFromPin,
-            onGpsPressed: _detectCurrentGps,
-            onFullscreenTap: _openFullscreenMap,
+            onLocationChanged:
+                widget.showManualGpsButton ? _updateLocationFromPin : null,
+            onGpsPressed: widget.showManualGpsButton ? _detectCurrentGps : null,
+            onFullscreenTap:
+                widget.showManualGpsButton ? _openFullscreenMap : null,
           ),
 
           const SizedBox(height: 12),
@@ -455,9 +454,9 @@ class _OrderStep3SummaryViewState extends State<OrderStep3SummaryView> {
                 Text(
                   _isGeocoding
                       ? 'Mendeteksi alamat dari titik peta...'
-                      : (state.addressDetail.isNotEmpty
-                          ? state.addressDetail
-                          : 'Belum ada alamat — ketuk peta atau tombol GPS'),
+                      : (_formatCleanAddress(state.addressDetail).isNotEmpty
+                          ? _formatCleanAddress(state.addressDetail)
+                          : 'Belum ada alamat tersimpan. Silakan atur di Pengaturan Profil.'),
                   style: const TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w800,
@@ -474,53 +473,55 @@ class _OrderStep3SummaryViewState extends State<OrderStep3SummaryView> {
                     color: Color(0xFF64748B),
                   ),
                 ),
-                const SizedBox(height: 10),
-                AnimatedTapFeedback(
-                  scaleFactor: 0.96,
-                  onTap: _isLoadingGps ? null : _detectCurrentGps,
-                  child: Container(
-                    height: 38,
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: const Color(0xFFCBD5E1)),
-                    ),
-                    padding: const EdgeInsets.symmetric(horizontal: 10),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        if (_isLoadingGps)
-                          const SizedBox(
-                            width: 14,
-                            height: 14,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
+                if (widget.showManualGpsButton) ...[
+                  const SizedBox(height: 10),
+                  AnimatedTapFeedback(
+                    scaleFactor: 0.96,
+                    onTap: _isLoadingGps ? null : _detectCurrentGps,
+                    child: Container(
+                      height: 38,
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: const Color(0xFFCBD5E1)),
+                      ),
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          if (_isLoadingGps)
+                            const SizedBox(
+                              width: 14,
+                              height: 14,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Color(0xFF006699),
+                              ),
+                            )
+                          else
+                            const Icon(
+                              Icons.my_location_rounded,
+                              size: 16,
                               color: Color(0xFF006699),
                             ),
-                          )
-                        else
-                          const Icon(
-                            Icons.my_location_rounded,
-                            size: 16,
-                            color: Color(0xFF006699),
-                          ),
-                        const SizedBox(width: 6),
-                        const Flexible(
-                          child: Text(
-                            'Gunakan Lokasi GPS Saat Ini',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700,
-                              color: Color(0xFF006699),
+                          const SizedBox(width: 6),
+                          const Flexible(
+                            child: Text(
+                              'Gunakan Lokasi GPS Saat Ini',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                color: Color(0xFF006699),
+                              ),
                             ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
-                ),
+                ],
               ],
             ),
           ),
