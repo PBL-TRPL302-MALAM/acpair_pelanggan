@@ -7,16 +7,21 @@ class BnspStandardSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final maxHeight = MediaQuery.of(context).size.height * 0.88;
+
     return Container(
-      padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
+      constraints: BoxConstraints(maxHeight: maxHeight),
+      padding: const EdgeInsets.fromLTRB(20, 14, 20, 20),
       decoration: const BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
+      child: SafeArea(
+        top: false,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
           const AppModalHeader(
             title: 'Standar SOP Teknisi BNSP',
             subtitle: 'Jaminan kualitas kerja resmi ACPair',
@@ -127,6 +132,7 @@ class BnspStandardSheet extends StatelessWidget {
             ),
           ),
         ],
+      ),
       ),
     );
   }

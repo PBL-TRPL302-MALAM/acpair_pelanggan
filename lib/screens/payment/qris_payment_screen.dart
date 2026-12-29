@@ -135,42 +135,50 @@ class _QrisPaymentScreenState extends State<QrisPaymentScreen> {
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (ctx) => Container(
-        padding: const EdgeInsets.fromLTRB(20, 14, 20, 32),
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.of(ctx).size.height * 0.85,
+        ),
+        padding: const EdgeInsets.fromLTRB(20, 14, 20, 20),
         decoration: const BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
         ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const AppModalHeader(
-              title: 'Panduan Pembayaran QRIS',
-              subtitle: 'Langkah mudah bayar melalui QRIS',
-              icon: Icons.qr_code_2_rounded,
+        child: SafeArea(
+          top: false,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const AppModalHeader(
+                  title: 'Panduan Pembayaran QRIS',
+                  subtitle: 'Langkah mudah bayar melalui QRIS',
+                  icon: Icons.qr_code_2_rounded,
+                ),
+                const SizedBox(height: 16),
+                _buildHelpStep(
+                  '1',
+                  'Buka Aplikasi E-Wallet / Mobile Banking',
+                  'Gunakan BCA, Mandiri Livin\', BRImo, BNI, GoPay, OVO, Dana, ShopeePay, atau aplikasi pembayaran apa pun berstandar QRIS.',
+                ),
+                _buildHelpStep(
+                  '2',
+                  'Pindai Kode QR atau Pilih dari Galeri',
+                  'Arahkan kamera ke kode QR di layar ini atau simpan gambar ke galeri untuk di-upload langsung.',
+                ),
+                _buildHelpStep(
+                  '3',
+                  'Periksa Nominal & Konfirmasi Pembayaran',
+                  'Pastikan nama penerima tertulis ${widget.paymentData.merchantName} dengan total ${widget.paymentData.formattedAmount}.',
+                ),
+                _buildHelpStep(
+                  '4',
+                  'Selesai & Otomatis Terverifikasi',
+                  'Setelah transaksi berhasil, tekan tombol "Saya Sudah Bayar" untuk menyelesaikan tiket servis AC.',
+                ),
+              ],
             ),
-            const SizedBox(height: 16),
-            _buildHelpStep(
-              '1',
-              'Buka Aplikasi E-Wallet / Mobile Banking',
-              'Gunakan BCA, Mandiri Livin\', BRImo, BNI, GoPay, OVO, Dana, ShopeePay, atau aplikasi pembayaran apa pun berstandar QRIS.',
-            ),
-            _buildHelpStep(
-              '2',
-              'Pindai Kode QR atau Pilih dari Galeri',
-              'Arahkan kamera ke kode QR di layar ini atau simpan gambar ke galeri untuk di-upload langsung.',
-            ),
-            _buildHelpStep(
-              '3',
-              'Periksa Nominal & Konfirmasi Pembayaran',
-              'Pastikan nama penerima tertulis ${widget.paymentData.merchantName} dengan total ${widget.paymentData.formattedAmount}.',
-            ),
-            _buildHelpStep(
-              '4',
-              'Selesai & Otomatis Terverifikasi',
-              'Setelah transaksi berhasil, tekan tombol "Saya Sudah Bayar" untuk menyelesaikan tiket servis AC.',
-            ),
-          ],
+          ),
         ),
       ),
     );

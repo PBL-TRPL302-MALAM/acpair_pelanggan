@@ -17,15 +17,20 @@ class _ProfileSettingsSheetState extends State<ProfileSettingsSheet> {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.of(context).size.height * 0.88,
+      ),
+      padding: const EdgeInsets.fromLTRB(20, 14, 20, 20),
       decoration: const BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
+      child: SafeArea(
+        top: false,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
           const AppModalHeader(
             title: 'Pengaturan Akun & Aplikasi',
             subtitle: 'Kelola notifikasi & preferensi perangkat',
@@ -160,6 +165,7 @@ class _ProfileSettingsSheetState extends State<ProfileSettingsSheet> {
             ),
           ),
         ],
+      ),
       ),
     );
   }

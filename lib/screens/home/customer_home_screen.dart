@@ -20,12 +20,14 @@ class CustomerHomeScreen extends StatefulWidget {
   final bool initialShowActiveOrder;
   final VoidCallback? onOpenActiveOrderTracking;
   final VoidCallback? onOpenProfile;
+  final ValueChanged<int>? onUnreadNotificationCountChanged;
 
   const CustomerHomeScreen({
     super.key,
     this.initialShowActiveOrder = false,
     this.onOpenActiveOrderTracking,
     this.onOpenProfile,
+    this.onUnreadNotificationCountChanged,
   });
 
   @override
@@ -34,6 +36,12 @@ class CustomerHomeScreen extends StatefulWidget {
 
 class CustomerHomeScreenState extends State<CustomerHomeScreen> {
   Future<void> refreshProfileHeader() => _loadCustomerName();
+  void openNotificationsSheet() {
+    if (_notifications.isEmpty && !_isLoadingNotifications) {
+      _fetchNotifications();
+    }
+    _showNotificationsSheet();
+  }
   final TextEditingController _searchController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
   double _scrollProgress = 0.0;
@@ -146,6 +154,7 @@ class CustomerHomeScreenState extends State<CustomerHomeScreen> {
         _unreadNotificationCount = unreadCount;
         _isLoadingNotifications = false;
       });
+      widget.onUnreadNotificationCountChanged?.call(unreadCount);
     } catch (_) {
       if (!mounted) return;
       setState(() => _isLoadingNotifications = false);
@@ -161,6 +170,7 @@ class CustomerHomeScreenState extends State<CustomerHomeScreen> {
       setState(() {
         _unreadNotificationCount = 0;
       });
+      widget.onUnreadNotificationCountChanged?.call(0);
     }
   }
 
@@ -458,15 +468,20 @@ class CustomerHomeScreenState extends State<CustomerHomeScreen> {
                   top: 0,
                   left: 0,
                   right: 0,
-                  child: HomeTopBar(
-                    scrollProgress: _scrollProgress,
-                    customerName: _customerName,
-                    fotoProfil: _fotoProfil,
-                    notificationCount: _unreadNotificationCount,
-                    onNotificationTap: _showNotificationsSheet,
-                    onProfileTap: () {
-                      widget.onOpenProfile?.call();
-                    },
+                  child: ValueListenableBuilder<int>(
+                    valueListenable: ApiService.unreadNotificationCount,
+                    builder: (context, unreadCount, _) => HomeTopBar(
+                      scrollProgress: _scrollProgress,
+                      customerName: _customerName,
+                      fotoProfil: _fotoProfil,
+                      notificationCount: unreadCount > 0
+                          ? unreadCount
+                          : _unreadNotificationCount,
+                      onNotificationTap: _showNotificationsSheet,
+                      onProfileTap: () {
+                        widget.onOpenProfile?.call();
+                      },
+                    ),
                   ),
                 ),
 

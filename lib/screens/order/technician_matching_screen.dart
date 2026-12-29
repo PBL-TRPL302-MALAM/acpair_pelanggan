@@ -144,43 +144,46 @@ class _TechnicianMatchingScreenState extends State<TechnicianMatchingScreen>
           left: 20,
           right: 20,
         ),
-        child: SingleChildScrollView(
-          physics: const BouncingScrollPhysics(),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'Ubah Catatan Khusus Unit',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: noteController,
-                maxLines: 3,
-                decoration: const InputDecoration(
-                  border: OutlineInputBorder(),
-                  hintText: 'Tambahkan instruksi penting untuk teknisi...',
+        child: SafeArea(
+          top: false,
+          child: SingleChildScrollView(
+            physics: const BouncingScrollPhysics(),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Ubah Catatan Khusus Unit',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
                 ),
-              ),
-              const SizedBox(height: 14),
-              ElevatedButton(
-                onPressed: () {
-                  setState(() => _state.specialNotes = noteController.text);
-                  Navigator.pop(ctx);
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Catatan unit diperbarui.')),
-                  );
-                },
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF006699),
-                  foregroundColor: Colors.white,
-                  minimumSize: const Size.fromHeight(44),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: noteController,
+                  maxLines: 3,
+                  decoration: const InputDecoration(
+                    border: OutlineInputBorder(),
+                    hintText: 'Tambahkan instruksi penting untuk teknisi...',
+                  ),
                 ),
-                child: const Text('Simpan Catatan'),
-              ),
-              const SizedBox(height: 20),
-            ],
+                const SizedBox(height: 14),
+                ElevatedButton(
+                  onPressed: () {
+                    setState(() => _state.specialNotes = noteController.text);
+                    Navigator.pop(ctx);
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('Catatan unit diperbarui.')),
+                    );
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF006699),
+                    foregroundColor: Colors.white,
+                    minimumSize: const Size.fromHeight(44),
+                  ),
+                  child: const Text('Simpan Catatan'),
+                ),
+                const SizedBox(height: 16),
+              ],
+            ),
           ),
         ),
       ),

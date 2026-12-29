@@ -235,27 +235,30 @@ class _InvoiceHistorySheetState extends State<InvoiceHistorySheet> {
 
     return Container(
       constraints: BoxConstraints(maxHeight: maxHeight),
-      padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
+      padding: const EdgeInsets.fromLTRB(20, 14, 20, 20),
       decoration: const BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const AppModalHeader(
-            title: 'Riwayat E-Invoice & Kuitansi',
-            subtitle: 'Bukti transaksi resmi servis AC Anda',
-            icon: Icons.receipt_long_rounded,
-            iconColor: Color(0xFF475569),
-            iconBgColor: Color(0xFFF1F5F9),
-          ),
-          const SizedBox(height: 14),
-          Flexible(
-            child: _buildBody(),
-          ),
-        ],
+      child: SafeArea(
+        top: false,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const AppModalHeader(
+              title: 'Riwayat E-Invoice & Kuitansi',
+              subtitle: 'Bukti transaksi resmi servis AC Anda',
+              icon: Icons.receipt_long_rounded,
+              iconColor: Color(0xFF475569),
+              iconBgColor: Color(0xFFF1F5F9),
+            ),
+            const SizedBox(height: 14),
+            Flexible(
+              child: _buildBody(),
+            ),
+          ],
+        ),
       ),
     );
   }

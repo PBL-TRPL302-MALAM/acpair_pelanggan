@@ -207,12 +207,28 @@ class ActivityArrivedView extends StatelessWidget {
                     children: [
                       _MapToolButton(
                         icon: Icons.my_location_rounded,
-                        onTap: () {},
+                        onTap: () {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text('Peta dipusatkan ke lokasi Anda.'),
+                              behavior: SnackBarBehavior.floating,
+                              duration: Duration(seconds: 2),
+                            ),
+                          );
+                        },
                       ),
                       const SizedBox(height: 8),
                       _MapToolButton(
                         icon: Icons.layers_rounded,
-                        onTap: () {},
+                        onTap: () {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text('Menampilkan tampilan peta standar.'),
+                              behavior: SnackBarBehavior.floating,
+                              duration: Duration(seconds: 2),
+                            ),
+                          );
+                        },
                       ),
                     ],
                   ),

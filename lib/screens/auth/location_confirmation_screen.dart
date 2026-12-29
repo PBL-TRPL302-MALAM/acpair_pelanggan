@@ -234,44 +234,47 @@ class _LocationConfirmationScreenState
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (ctx) {
-        return Container(
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'Pilih Estimasi Volume Unit AC',
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.textHeadline,
-                ),
-              ),
-              const SizedBox(height: 16),
-              ...['1 Unit', '2 - 3 Unit', '4 - 6 Unit', '> 6 Unit'].map((unit) {
-                return ListTile(
-                  title: Text(
-                    unit,
-                    style: TextStyle(
-                      fontWeight: _selectedUnits == unit
-                          ? FontWeight.w700
-                          : FontWeight.w500,
-                      color: _selectedUnits == unit
-                          ? AppColors.primaryBlue
-                          : AppColors.textHeadline,
-                    ),
+        return SafeArea(
+          top: false,
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Pilih Estimasi Volume Unit AC',
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.textHeadline,
                   ),
-                  trailing: _selectedUnits == unit
-                      ? const Icon(Icons.check, color: AppColors.primaryBlue)
-                      : null,
-                  onTap: () {
-                    setState(() => _selectedUnits = unit);
-                    Navigator.of(ctx).pop();
-                  },
-                );
-              }),
-            ],
+                ),
+                const SizedBox(height: 16),
+                ...['1 Unit', '2 - 3 Unit', '4 - 6 Unit', '> 6 Unit'].map((unit) {
+                  return ListTile(
+                    title: Text(
+                      unit,
+                      style: TextStyle(
+                        fontWeight: _selectedUnits == unit
+                            ? FontWeight.w700
+                            : FontWeight.w500,
+                        color: _selectedUnits == unit
+                            ? AppColors.primaryBlue
+                            : AppColors.textHeadline,
+                      ),
+                    ),
+                    trailing: _selectedUnits == unit
+                        ? const Icon(Icons.check, color: AppColors.primaryBlue)
+                        : null,
+                    onTap: () {
+                      setState(() => _selectedUnits = unit);
+                      Navigator.of(ctx).pop();
+                    },
+                  );
+                }),
+              ],
+            ),
           ),
         );
       },

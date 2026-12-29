@@ -132,7 +132,9 @@ class _OtpModalSheetState extends State<OtpModalSheet> {
           borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
         ),
         padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
-        child: SingleChildScrollView(
+        child: SafeArea(
+          top: false,
+          child: SingleChildScrollView(
           physics: const BouncingScrollPhysics(),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -377,6 +379,7 @@ class _OtpModalSheetState extends State<OtpModalSheet> {
               const SizedBox(height: 12),
             ],
           ),
+        ),
         ),
       ),
     );

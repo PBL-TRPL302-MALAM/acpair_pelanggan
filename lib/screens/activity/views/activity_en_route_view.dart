@@ -233,7 +233,15 @@ class _ActivityEnRouteViewState extends State<ActivityEnRouteView>
             child: IconButton(
               icon: const Icon(Icons.my_location_rounded,
                   color: Color(0xFF0F172A)),
-              onPressed: () {},
+              onPressed: () {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Peta dipusatkan ke posisi teknisi.'),
+                    behavior: SnackBarBehavior.floating,
+                    duration: Duration(seconds: 2),
+                  ),
+                );
+              },
             ),
           ),
         ),

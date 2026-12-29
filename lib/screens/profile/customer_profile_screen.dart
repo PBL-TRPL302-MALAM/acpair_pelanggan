@@ -22,10 +22,13 @@ import 'widgets/bnsp_standard_sheet.dart';
 import 'widgets/profile_settings_sheet.dart';
 import 'widgets/avatar_picker_sheet.dart';
 import '../home/widgets/home_top_bar.dart';
+import '../home/widgets/notifications_sheet.dart';
 
 class CustomerProfileScreen extends StatefulWidget {
   final VoidCallback? onNavigateToActivity;
   final VoidCallback? onProfileUpdated;
+  final VoidCallback? onOpenNotifications;
+  final int notificationCount;
 
   /// Hook opsional untuk pengujian widget tanpa perlu channel kamera/galeri native.
   static Future<XFile?> Function(ImageSource source)? pickImageOverride;
@@ -34,6 +37,8 @@ class CustomerProfileScreen extends StatefulWidget {
     super.key,
     this.onNavigateToActivity,
     this.onProfileUpdated,
+    this.onOpenNotifications,
+    this.notificationCount = 0,
   });
 
   @override
@@ -819,6 +824,33 @@ class CustomerProfileScreenState extends State<CustomerProfileScreen> {
     }
   }
 
+  Future<void> _openFallbackNotificationsSheet() async {
+    try {
+      final items = await ApiService.getNotifications();
+      if (!mounted) return;
+      await showModalBottomSheet(
+        context: context,
+        isScrollControlled: true,
+        backgroundColor: Colors.transparent,
+        builder: (ctx) => NotificationsSheet(
+          notifications: items,
+          onRefresh: () async {
+            await ApiService.getNotifications();
+          },
+          onNotificationTap: (notif) {
+            Navigator.of(ctx).pop();
+            if (notif.orderId != null && notif.orderId! > 0) {
+              widget.onNavigateToActivity?.call();
+            }
+          },
+        ),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      _showFeedback('Gagal memuat notifikasi.', backgroundColor: AppColors.error);
+    }
+  }
+
   void _openAvatarPickerSheet() {
     if (_isUploadingPhoto) return;
     showModalBottomSheet(
@@ -876,14 +908,25 @@ class CustomerProfileScreenState extends State<CustomerProfileScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 // 1. Consistent Top App Bar
-                HomeTopBar(
-                  backgroundColor: Colors.white,
-                  customerName: _profile.name,
-                  fotoProfil: _profile.fotoProfil,
-                  avatarAsset: _profile.avatarAsset,
-                  onNotificationTap: () =>
-                      _showFeedback('Tidak ada notifikasi baru.'),
-                  onProfileTap: _openAvatarPickerSheet,
+                ValueListenableBuilder<int>(
+                  valueListenable: ApiService.unreadNotificationCount,
+                  builder: (context, unreadCount, _) => HomeTopBar(
+                    backgroundColor: Colors.white,
+                    customerName: _profile.name,
+                    fotoProfil: _profile.fotoProfil,
+                    avatarAsset: _profile.avatarAsset,
+                    notificationCount: unreadCount > 0
+                        ? unreadCount
+                        : widget.notificationCount,
+                    onNotificationTap: () {
+                      if (widget.onOpenNotifications != null) {
+                        widget.onOpenNotifications!();
+                        return;
+                      }
+                      _openFallbackNotificationsSheet();
+                    },
+                    onProfileTap: _openAvatarPickerSheet,
+                  ),
                 ),
 
                 // 2. Sub-Header Section
@@ -1147,7 +1190,7 @@ class CustomerProfileScreenState extends State<CustomerProfileScreen> {
                           child: Column(
                             children: const [
                               Text(
-                                'ACPair Indonesia • Versi 2.4.0',
+                                'AcPair • Versi 1.0.0',
                                 style: TextStyle(
                                   fontSize: 11,
                                   fontWeight: FontWeight.w600,
@@ -1156,11 +1199,12 @@ class CustomerProfileScreenState extends State<CustomerProfileScreen> {
                               ),
                               SizedBox(height: 2),
                               Text(
-                                'Servis & Cuci AC Nyaman, Dingin, Bergaransi Resmi',
+                                '© 2026 AcPair • Servis & Cuci AC Nyaman, Dingin, Bergaransi Resmi',
                                 style: TextStyle(
                                   fontSize: 10,
                                   color: Color(0xFFCBD5E1),
                                 ),
+                                textAlign: TextAlign.center,
                               ),
                             ],
                           ),

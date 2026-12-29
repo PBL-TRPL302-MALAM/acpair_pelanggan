@@ -6,6 +6,7 @@ import '../../services/qris_image_saver.dart';
 import '../../theme/app_colors.dart';
 import '../../widgets/dynamic_qris_image.dart';
 import '../home/widgets/home_top_bar.dart';
+import '../home/widgets/notifications_sheet.dart';
 import '../order/order_booking_wizard_screen.dart';
 import 'widgets/activity_segmented_tab_bar.dart';
 import 'widgets/order_tracking_map_card.dart';
@@ -14,12 +15,16 @@ class CustomerActivityScreen extends StatefulWidget {
   final int initialTabIndex;
   final VoidCallback? onBackToHome;
   final VoidCallback? onOpenProfile;
+  final VoidCallback? onOpenNotifications;
+  final int notificationCount;
 
   const CustomerActivityScreen({
     super.key,
     this.initialTabIndex = 0,
     this.onBackToHome,
     this.onOpenProfile,
+    this.onOpenNotifications,
+    this.notificationCount = 0,
   });
 
   @override
@@ -370,6 +375,34 @@ class CustomerActivityScreenState extends State<CustomerActivityScreen> {
     );
   }
 
+  Future<void> _openFallbackNotificationsSheet() async {
+    try {
+      final items = await ApiService.getNotifications();
+      if (!mounted) return;
+      await showModalBottomSheet(
+        context: context,
+        isScrollControlled: true,
+        backgroundColor: Colors.transparent,
+        builder: (ctx) => NotificationsSheet(
+          notifications: items,
+          onRefresh: () async {
+            await ApiService.getNotifications();
+          },
+          onNotificationTap: (_) => Navigator.of(ctx).pop(),
+        ),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Gagal memuat notifikasi.'),
+          behavior: SnackBarBehavior.floating,
+          duration: Duration(seconds: 2),
+        ),
+      );
+    }
+  }
+
   void _openOrderDetailSheet(CustomerOrderModel initialOrder) {
     _fetchTemuanForOrder(initialOrder.id);
 
@@ -390,12 +423,14 @@ class CustomerActivityScreenState extends State<CustomerActivityScreen> {
               constraints: BoxConstraints(
                 maxHeight: MediaQuery.of(ctx).size.height * 0.88,
               ),
-              padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
+              padding: const EdgeInsets.fromLTRB(20, 14, 20, 20),
               decoration: const BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
               ),
-              child: SingleChildScrollView(
+              child: SafeArea(
+                top: false,
+                child: SingleChildScrollView(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -599,6 +634,7 @@ class CustomerActivityScreenState extends State<CustomerActivityScreen> {
                     ),
                   ],
                 ),
+              ),
               ),
             ),
           );
@@ -1213,24 +1249,28 @@ class CustomerActivityScreenState extends State<CustomerActivityScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 // 1. Top App Bar
-                HomeTopBar(
-                  backgroundColor: Colors.white,
-                  customerName: _customerName,
-                  fotoProfil: _fotoProfil,
-                  onNotificationTap: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('Tidak ada notifikasi baru.'),
-                        behavior: SnackBarBehavior.floating,
-                        duration: Duration(seconds: 2),
-                      ),
-                    );
-                  },
-                  onProfileTap: () {
-                    if (widget.onOpenProfile != null) {
-                      widget.onOpenProfile!();
-                    }
-                  },
+                ValueListenableBuilder<int>(
+                  valueListenable: ApiService.unreadNotificationCount,
+                  builder: (context, unreadCount, _) => HomeTopBar(
+                    backgroundColor: Colors.white,
+                    customerName: _customerName,
+                    fotoProfil: _fotoProfil,
+                    notificationCount: unreadCount > 0
+                        ? unreadCount
+                        : widget.notificationCount,
+                    onNotificationTap: () {
+                      if (widget.onOpenNotifications != null) {
+                        widget.onOpenNotifications!();
+                        return;
+                      }
+                      _openFallbackNotificationsSheet();
+                    },
+                    onProfileTap: () {
+                      if (widget.onOpenProfile != null) {
+                        widget.onOpenProfile!();
+                      }
+                    },
+                  ),
                 ),
 
                 // 2. Header Section

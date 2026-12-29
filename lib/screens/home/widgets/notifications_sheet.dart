@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../models/notification_model.dart';
+import '../../../services/api_service.dart';
 import '../../../theme/app_colors.dart';
 import '../../../widgets/app_modal_sheet.dart';
 
@@ -18,6 +19,66 @@ class NotificationsSheet extends StatefulWidget {
     this.onNotificationTap,
     this.onMarkAllAsRead,
   });
+
+  /// Membuka modal sheet notifikasi secara mandiri dari tab mana pun.
+  static Future<void> showModal(
+    BuildContext context, {
+    ValueChanged<NotificationModel>? onNotificationTap,
+  }) async {
+    List<NotificationModel> items = [];
+    bool isLoading = true;
+    bool initialized = false;
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => StatefulBuilder(
+        builder: (sheetCtx, setSheetState) {
+          Future<void> loadNotifications() async {
+            try {
+              final fetched = await ApiService.getNotifications();
+              final ids = fetched.map((n) => n.id).toList();
+              if (ids.isNotEmpty) {
+                await ApiService.markNotificationsAsRead(ids);
+              } else {
+                ApiService.unreadNotificationCount.value = 0;
+              }
+              if (!sheetCtx.mounted) return;
+              setSheetState(() {
+                items = fetched;
+                isLoading = false;
+              });
+            } catch (_) {
+              if (!sheetCtx.mounted) return;
+              setSheetState(() => isLoading = false);
+            }
+          }
+
+          if (!initialized) {
+            initialized = true;
+            loadNotifications();
+          }
+
+          return NotificationsSheet(
+            notifications: items,
+            isLoading: isLoading,
+            onRefresh: loadNotifications,
+            onMarkAllAsRead: () {
+              final ids = items.map((n) => n.id).toList();
+              if (ids.isNotEmpty) {
+                ApiService.markNotificationsAsRead(ids);
+              } else {
+                ApiService.unreadNotificationCount.value = 0;
+              }
+            },
+            onNotificationTap: onNotificationTap ??
+                (notif) => Navigator.of(ctx).pop(),
+          );
+        },
+      ),
+    );
+  }
 
   @override
   State<NotificationsSheet> createState() => _NotificationsSheetState();

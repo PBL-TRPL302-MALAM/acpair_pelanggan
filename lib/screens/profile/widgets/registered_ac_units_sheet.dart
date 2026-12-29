@@ -69,15 +69,17 @@ class _RegisteredAcUnitsSheetState extends State<RegisteredAcUnitsSheet> {
       constraints: BoxConstraints(
         maxHeight: MediaQuery.of(context).size.height * 0.82,
       ),
-      padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
+      padding: const EdgeInsets.fromLTRB(20, 14, 20, 20),
       decoration: const BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
+      child: SafeArea(
+        top: false,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
           AppModalHeader(
             title: 'Unit AC Saya',
             subtitle: '${_units.length} Unit AC Terdaftar',
@@ -244,6 +246,7 @@ class _RegisteredAcUnitsSheetState extends State<RegisteredAcUnitsSheet> {
             ),
           ),
         ],
+      ),
       ),
     );
   }

@@ -72,7 +72,9 @@ class _SavedAddressesSheetState extends State<SavedAddressesSheet> {
               right: 20,
               top: 16,
             ),
-            child: SingleChildScrollView(
+            child: SafeArea(
+              top: false,
+              child: SingleChildScrollView(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -316,9 +318,10 @@ class _SavedAddressesSheetState extends State<SavedAddressesSheet> {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 16),
                 ],
               ),
+            ),
             ),
           );
         },
@@ -344,15 +347,20 @@ class _SavedAddressesSheetState extends State<SavedAddressesSheet> {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.of(context).size.height * 0.85,
+      ),
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
       decoration: const BoxDecoration(
         color: Color(0xFFF8FAFC),
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
+      child: SafeArea(
+        top: false,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
           // Drag handle
           Center(
             child: Container(
@@ -491,6 +499,7 @@ class _SavedAddressesSheetState extends State<SavedAddressesSheet> {
             ),
           ),
         ],
+      ),
       ),
     );
   }

@@ -86,6 +86,11 @@ class ApiService {
   /// Base URL dinamis melalui [ApiConfig] (mendukung `--dart-define=BASE_URL` & `--dart-define=API_BASE_URL`).
   static String get baseUrl => ApiConfig.apiBaseUrl;
 
+  /// Notifier jumlah notifikasi yang belum dibaca agar seluruh tab tetap sinkron.
+  static final ValueNotifier<int> unreadNotificationCount = ValueNotifier<int>(
+    0,
+  );
+
   static Map<String, String> _defaultHeaders({String? token}) {
     final cleanToken = token?.trim();
     return {
@@ -1948,6 +1953,7 @@ class ApiService {
       existing.add(id.toString());
     }
     await prefs.setStringList(key, existing.toList());
+    unreadNotificationCount.value = 0;
   }
 
   /// Menghitung jumlah notifikasi yang belum dibaca
@@ -1957,7 +1963,9 @@ class ApiService {
     String? userId,
   }) async {
     final readIds = await getReadNotificationIds(role: role, userId: userId);
-    return notifications.where((n) => !readIds.contains(n.id)).length;
+    final count = notifications.where((n) => !readIds.contains(n.id)).length;
+    unreadNotificationCount.value = count;
+    return count;
   }
 
   // --- SharedPreferences Session & Location Helpers ---

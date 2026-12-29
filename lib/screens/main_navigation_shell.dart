@@ -19,6 +19,7 @@ class MainNavigationShell extends StatefulWidget {
 
 class _MainNavigationShellState extends State<MainNavigationShell> {
   late int _currentIndex;
+  int _unreadNotificationCount = 0;
   final GlobalKey<CustomerHomeScreenState> _homeKey =
       GlobalKey<CustomerHomeScreenState>();
   final GlobalKey<CustomerActivityScreenState> _activityKey =
@@ -54,11 +55,19 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
             key: _homeKey,
             onOpenActiveOrderTracking: () => _selectTab(1),
             onOpenProfile: () => _selectTab(2),
+            onUnreadNotificationCountChanged: (count) {
+              if (mounted && _unreadNotificationCount != count) {
+                setState(() => _unreadNotificationCount = count);
+              }
+            },
           ),
           CustomerActivityScreen(
             key: _activityKey,
             onBackToHome: () => _selectTab(0),
             onOpenProfile: () => _selectTab(2),
+            onOpenNotifications: () =>
+                _homeKey.currentState?.openNotificationsSheet(),
+            notificationCount: _unreadNotificationCount,
           ),
           CustomerProfileScreen(
             key: _profileKey,
@@ -67,6 +76,9 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
               _homeKey.currentState?.refreshProfileHeader();
               _activityKey.currentState?.refreshProfileHeader();
             },
+            onOpenNotifications: () =>
+                _homeKey.currentState?.openNotificationsSheet(),
+            notificationCount: _unreadNotificationCount,
           ),
         ],
       ),
