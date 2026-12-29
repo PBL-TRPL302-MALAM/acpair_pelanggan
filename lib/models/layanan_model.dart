@@ -1,5 +1,55 @@
 import 'package:flutter/material.dart';
 
+class LayananKategoriStyle {
+  final IconData icon;
+  final Color backgroundColor;
+  final Color accentColor;
+
+  const LayananKategoriStyle({
+    required this.icon,
+    required this.backgroundColor,
+    required this.accentColor,
+  });
+}
+
+/// Pemetaan ikon dan warna kategori layanan berdasarkan field `kategori`
+/// dari `GET /api/layanan`.
+LayananKategoriStyle kategoriStyle(String? kategori) {
+  final normalized = (kategori ?? '').trim().toLowerCase();
+  switch (normalized) {
+    case 'pembersihan':
+      return const LayananKategoriStyle(
+        icon: Icons.cleaning_services_rounded,
+        backgroundColor: Color(0xFFE0F2FE),
+        accentColor: Color(0xFF0891B2),
+      );
+    case 'freon':
+      return const LayananKategoriStyle(
+        icon: Icons.ac_unit_rounded,
+        backgroundColor: Color(0xFFCCFBF1),
+        accentColor: Color(0xFF0D9488),
+      );
+    case 'perbaikan':
+      return const LayananKategoriStyle(
+        icon: Icons.build_rounded,
+        backgroundColor: Color(0xFFFEF3C7),
+        accentColor: Color(0xFFD97706),
+      );
+    case 'instalasi':
+      return const LayananKategoriStyle(
+        icon: Icons.settings_suggest_rounded,
+        backgroundColor: Color(0xFFEDE9FE),
+        accentColor: Color(0xFF4F46E5),
+      );
+    default:
+      return const LayananKategoriStyle(
+        icon: Icons.home_repair_service_rounded,
+        backgroundColor: Color(0xFFEFF6FF),
+        accentColor: Color(0xFF006699),
+      );
+  }
+}
+
 class LayananModel {
   final int id;
   final String nama;
@@ -38,12 +88,17 @@ class LayananModel {
     final rawDeskripsi =
         json['deskripsi'] ?? json['keterangan'] ?? json['description'] ?? '';
 
+    final rawKategori = json['kategori'] ?? json['category'];
+    final parsedKategori = rawKategori?.toString().trim();
+
     return LayananModel(
       id: parsedId,
       nama: rawNama.toString().trim(),
       deskripsi: rawDeskripsi.toString().trim(),
       harga: parsedHarga,
-      kategori: (json['kategori'] ?? json['category'])?.toString(),
+      kategori: (parsedKategori != null && parsedKategori.isNotEmpty)
+          ? parsedKategori
+          : null,
       estimasiDurasi:
           (json['estimasi_durasi'] ?? json['durasi'])?.toString(),
     );
@@ -63,69 +118,11 @@ class LayananModel {
     return 'Rp ${buffer.toString()}';
   }
 
-  IconData get icon {
-    final text = '${nama.toLowerCase()} ${(kategori ?? '').toLowerCase()}';
-    if (text.contains('cuci') || text.contains('clean')) {
-      return Icons.wind_power_rounded;
-    }
-    if (text.contains('freon') || text.contains('isi')) {
-      return Icons.gas_meter_outlined;
-    }
-    if (text.contains('bongkar') || text.contains('pasang') || text.contains('instal')) {
-      return Icons.speed_rounded;
-    }
-    if (text.contains('perbaikan') || text.contains('repair') || text.contains('bocor')) {
-      return Icons.build_circle_outlined;
-    }
-    if (text.contains('overhaul') || text.contains('turun')) {
-      return Icons.engineering_outlined;
-    }
-    return Icons.ac_unit_rounded;
-  }
+  LayananKategoriStyle get style => kategoriStyle(kategori);
 
-  Color get backgroundColor {
-    final text = '${nama.toLowerCase()} ${(kategori ?? '').toLowerCase()}';
-    if (text.contains('cuci') || text.contains('clean')) {
-      return const Color(0xFFE0F2FE);
-    }
-    if (text.contains('freon') || text.contains('isi')) {
-      return const Color(0xFFDCFCE7);
-    }
-    if (text.contains('bongkar') || text.contains('pasang') || text.contains('instal')) {
-      return const Color(0xFFEDE9FE);
-    }
-    if (text.contains('perbaikan') || text.contains('repair') || text.contains('bocor')) {
-      return const Color(0xFFFEF3C7);
-    }
-    const palette = [
-      Color(0xFFE0F2FE),
-      Color(0xFFDCFCE7),
-      Color(0xFFEDE9FE),
-      Color(0xFFFEF3C7),
-    ];
-    return palette[id.abs() % palette.length];
-  }
+  IconData get icon => style.icon;
 
-  Color get iconColor {
-    final text = '${nama.toLowerCase()} ${(kategori ?? '').toLowerCase()}';
-    if (text.contains('cuci') || text.contains('clean')) {
-      return const Color(0xFF0284C7);
-    }
-    if (text.contains('freon') || text.contains('isi')) {
-      return const Color(0xFF16A34A);
-    }
-    if (text.contains('bongkar') || text.contains('pasang') || text.contains('instal')) {
-      return const Color(0xFF7C3AED);
-    }
-    if (text.contains('perbaikan') || text.contains('repair') || text.contains('bocor')) {
-      return const Color(0xFFD97706);
-    }
-    const palette = [
-      Color(0xFF0284C7),
-      Color(0xFF16A34A),
-      Color(0xFF7C3AED),
-      Color(0xFFD97706),
-    ];
-    return palette[id.abs() % palette.length];
-  }
+  Color get backgroundColor => style.backgroundColor;
+
+  Color get iconColor => style.accentColor;
 }

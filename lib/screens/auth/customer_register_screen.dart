@@ -22,6 +22,8 @@ class _CustomerRegisterScreenState extends State<CustomerRegisterScreen> {
   late final TextEditingController _phoneController;
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _pinController = TextEditingController();
+  final FocusNode _pinFocusNode = FocusNode();
+  bool _isPinFocused = false;
   bool _obscurePin = true;
 
   @override
@@ -33,6 +35,11 @@ class _CustomerRegisterScreenState extends State<CustomerRegisterScreen> {
           ? IndonesianPhoneNumberFormatter.format(widget.initialPhone!)
           : '',
     );
+    _pinFocusNode.addListener(() {
+      if (mounted) {
+        setState(() => _isPinFocused = _pinFocusNode.hasFocus);
+      }
+    });
   }
 
   @override
@@ -41,6 +48,7 @@ class _CustomerRegisterScreenState extends State<CustomerRegisterScreen> {
     _phoneController.dispose();
     _emailController.dispose();
     _pinController.dispose();
+    _pinFocusNode.dispose();
     super.dispose();
   }
 
@@ -350,8 +358,10 @@ class _CustomerRegisterScreenState extends State<CustomerRegisterScreen> {
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(14),
                       border: Border.all(
-                        color: const Color(0xFFE2E8F0),
-                        width: 1.2,
+                        color: _isPinFocused
+                            ? AppColors.primary
+                            : const Color(0xFFE2E8F0),
+                        width: _isPinFocused ? 1.6 : 1.2,
                       ),
                     ),
                     padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -372,6 +382,7 @@ class _CustomerRegisterScreenState extends State<CustomerRegisterScreen> {
                         Expanded(
                           child: TextField(
                             controller: _pinController,
+                            focusNode: _pinFocusNode,
                             keyboardType: TextInputType.number,
                             obscureText: _obscurePin,
                             maxLength: 6,

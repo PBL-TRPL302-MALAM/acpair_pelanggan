@@ -257,6 +257,7 @@ class ServiceGridSection extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: displayedList.map((item) {
+        final style = kategoriStyle(item.kategori);
         return Expanded(
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 4),
@@ -272,15 +273,15 @@ class ServiceGridSection extends StatelessWidget {
                     width: 60,
                     height: 60,
                     decoration: BoxDecoration(
-                      color: item.backgroundColor,
+                      color: style.backgroundColor,
                       borderRadius: BorderRadius.circular(16),
                       border: Border.all(
-                        color: item.iconColor.withValues(alpha: 0.15),
+                        color: style.accentColor.withValues(alpha: 0.15),
                         width: 1,
                       ),
                       boxShadow: [
                         BoxShadow(
-                          color: item.iconColor.withValues(alpha: 0.08),
+                          color: style.accentColor.withValues(alpha: 0.08),
                           blurRadius: 8,
                           offset: const Offset(0, 3),
                         ),
@@ -288,8 +289,8 @@ class ServiceGridSection extends StatelessWidget {
                     ),
                     child: Center(
                       child: Icon(
-                        item.icon,
-                        color: item.iconColor,
+                        style.icon,
+                        color: style.accentColor,
                         size: 28,
                       ),
                     ),

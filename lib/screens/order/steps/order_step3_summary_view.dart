@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:latlong2/latlong.dart';
+import '../../../models/layanan_model.dart';
 import '../../../models/order_booking_model.dart';
 import '../../../services/location_service.dart';
 import '../../../theme/app_colors.dart';
@@ -207,13 +208,13 @@ class _OrderStep3SummaryViewState extends State<OrderStep3SummaryView> {
                     Container(
                       padding: const EdgeInsets.all(6),
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: kategoriStyle(layanan?.kategori).backgroundColor,
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Icon(
-                        layanan?.icon ?? Icons.ac_unit_rounded,
+                        kategoriStyle(layanan?.kategori).icon,
                         size: 18,
-                        color: const Color(0xFF006699),
+                        color: kategoriStyle(layanan?.kategori).accentColor,
                       ),
                     ),
                     const SizedBox(width: 10),

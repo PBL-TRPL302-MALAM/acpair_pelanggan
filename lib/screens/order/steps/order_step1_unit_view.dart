@@ -204,6 +204,8 @@ class OrderStep1UnitView extends StatelessWidget {
             Column(
               children: layananList.map((layanan) {
                 final isSelected = state.selectedLayanan?.id == layanan.id;
+                final style = kategoriStyle(layanan.kategori);
+                final kategoriLabel = (layanan.kategori ?? '').trim();
                 return Padding(
                   padding: const EdgeInsets.only(bottom: 10),
                   child: AnimatedTapFeedback(
@@ -233,12 +235,12 @@ class OrderStep1UnitView extends StatelessWidget {
                             width: 42,
                             height: 42,
                             decoration: BoxDecoration(
-                              color: layanan.backgroundColor,
+                              color: style.backgroundColor,
                               borderRadius: BorderRadius.circular(12),
                             ),
                             child: Icon(
-                              layanan.icon,
-                              color: layanan.iconColor,
+                              style.icon,
+                              color: style.accentColor,
                               size: 22,
                             ),
                           ),
@@ -247,13 +249,41 @@ class OrderStep1UnitView extends StatelessWidget {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(
-                                  layanan.nama,
-                                  style: const TextStyle(
-                                    fontSize: 13.5,
-                                    fontWeight: FontWeight.w800,
-                                    color: Color(0xFF0F172A),
-                                  ),
+                                Row(
+                                  children: [
+                                    Flexible(
+                                      child: Text(
+                                        layanan.nama,
+                                        style: const TextStyle(
+                                          fontSize: 13.5,
+                                          fontWeight: FontWeight.w800,
+                                          color: Color(0xFF0F172A),
+                                        ),
+                                      ),
+                                    ),
+                                    if (kategoriLabel.isNotEmpty) ...[
+                                      const SizedBox(width: 6),
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 7,
+                                          vertical: 2,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: style.backgroundColor,
+                                          borderRadius:
+                                              BorderRadius.circular(8),
+                                        ),
+                                        child: Text(
+                                          kategoriLabel,
+                                          style: TextStyle(
+                                            fontSize: 10,
+                                            fontWeight: FontWeight.w700,
+                                            color: style.accentColor,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ],
                                 ),
                                 if (layanan.deskripsi.isNotEmpty) ...[
                                   const SizedBox(height: 2),
