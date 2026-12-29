@@ -1190,7 +1190,7 @@ class CustomerProfileScreenState extends State<CustomerProfileScreen> {
                           child: Column(
                             children: const [
                               Text(
-                                'AcPair • Versi 1.0.0',
+                                'AcPair • Versi 1.0.1',
                                 style: TextStyle(
                                   fontSize: 11,
                                   fontWeight: FontWeight.w600,

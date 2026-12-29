@@ -323,6 +323,11 @@ class OrderStep2ComplaintView extends StatelessWidget {
           AnimatedTapFeedback(
             scaleFactor: 0.98,
             onTap: () {
+              final now = DateTime.now();
+              if (state.scheduledDateTime.isBefore(now)) {
+                state.scheduledDateTime =
+                    now.add(const Duration(minutes: 30));
+              }
               state.scheduleType = ScheduleType.reservation;
               onStateChanged();
             },

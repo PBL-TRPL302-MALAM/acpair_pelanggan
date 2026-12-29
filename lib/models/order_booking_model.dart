@@ -94,7 +94,7 @@ class OrderBookingState {
 
   DateTime get effectiveScheduleDateTime {
     if (scheduleType == ScheduleType.quickEmergency) {
-      return DateTime.now().add(const Duration(minutes: 30));
+      return DateTime.now();
     }
     return scheduledDateTime;
   }
