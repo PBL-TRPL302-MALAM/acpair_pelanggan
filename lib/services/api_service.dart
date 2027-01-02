@@ -950,6 +950,7 @@ class ApiService {
   static Future<Map<String, dynamic>> updatePelangganProfil({
     required String id,
     String? nama,
+    String? noTelepon,
     String? alamatDetail,
     double? lokasiLat,
     double? lokasiLng,
@@ -964,9 +965,14 @@ class ApiService {
 
     final uri = Uri.parse('$baseUrl/pelanggan/$cleanId/profil');
     final token = await getToken();
+    final trimmedPhone = noTelepon?.trim() ?? '';
+    final normalizedPhone =
+        trimmedPhone.isNotEmpty ? normalizePhone(trimmedPhone) : null;
 
     final payload = <String, dynamic>{
       if (nama != null && nama.trim().isNotEmpty) 'nama': nama.trim(),
+      if (normalizedPhone != null && normalizedPhone.isNotEmpty)
+        'no_telepon': normalizedPhone,
       if (alamatDetail != null) 'alamat_detail': alamatDetail.trim(),
       'lokasi_lat': ?lokasiLat,
       'lokasi_lng': ?lokasiLng,
@@ -994,6 +1000,8 @@ class ApiService {
 
         final String? updatedNama =
             (dataMap?['nama'] ?? nama)?.toString().trim();
+        final String? updatedNoTelepon =
+            (dataMap?['no_telepon'] ?? normalizedPhone)?.toString().trim();
         final String? updatedAlamat =
             (dataMap?['alamat_detail'] ?? alamatDetail)?.toString().trim();
         final double? updatedLat =
@@ -1004,6 +1012,10 @@ class ApiService {
         final prefs = await SharedPreferences.getInstance();
         if (updatedNama != null && updatedNama.isNotEmpty) {
           await prefs.setString(_keyUserNama, updatedNama);
+        }
+        if (updatedNoTelepon != null && updatedNoTelepon.isNotEmpty) {
+          await prefs.setString(_keyUserNoTelepon, updatedNoTelepon);
+          await prefs.setString('no_telepon', updatedNoTelepon);
         }
         if (updatedAlamat != null || updatedLat != null || updatedLng != null) {
           await saveLocationData(
@@ -1019,6 +1031,7 @@ class ApiService {
               .toString(),
           'data': {
             'nama': ?updatedNama,
+            'no_telepon': ?updatedNoTelepon,
             'alamat_detail': ?updatedAlamat,
             'lokasi_lat': ?updatedLat,
             'lokasi_lng': ?updatedLng,
@@ -1042,6 +1055,71 @@ class ApiService {
       return {
         'success': false,
         'message': 'Tidak dapat terhubung ke server untuk menyimpan perubahan.',
+      };
+    }
+  }
+
+  /// POST /pelanggan/{id}/ubah-pin
+  static Future<Map<String, dynamic>> ubahPinPelanggan({
+    required String id,
+    required String pinLama,
+    required String pinBaru,
+  }) async {
+    final cleanId = id.trim();
+    if (cleanId.isEmpty) {
+      return {
+        'success': false,
+        'message': 'ID pelanggan tidak ditemukan. Silakan login kembali.',
+      };
+    }
+
+    final uri = Uri.parse('$baseUrl/pelanggan/$cleanId/ubah-pin');
+    final token = await getToken();
+
+    final payload = <String, dynamic>{
+      'pin_lama': pinLama.trim(),
+      'pin_baru': pinBaru.trim(),
+    };
+
+    try {
+      final response = await client
+          .post(
+            uri,
+            headers: _defaultHeaders(token: token),
+            body: jsonEncode(payload),
+          )
+          .timeout(_timeout);
+
+      final body = _tryDecodeMap(response.body);
+      final isSuccess =
+          response.statusCode >= 200 &&
+          response.statusCode < 300 &&
+          (body == null || body['success'] != false);
+
+      if (isSuccess) {
+        return {
+          'success': true,
+          'message': (body?['message'] ?? 'PIN keamanan berhasil diperbarui!')
+              .toString(),
+        };
+      }
+
+      return {
+        'success': false,
+        'message': _extractErrorMessage(
+          body,
+          'Gagal mengubah PIN (HTTP ${response.statusCode}).',
+        ),
+      };
+    } on TimeoutException {
+      return {
+        'success': false,
+        'message': 'Koneksi ke server timeout saat mengubah PIN.',
+      };
+    } catch (_) {
+      return {
+        'success': false,
+        'message': 'Tidak dapat terhubung ke server untuk mengubah PIN.',
       };
     }
   }

@@ -11,7 +11,8 @@ import 'package:acpair_pelanggan/screens/profile/dialogs/logout_confirmation_dia
 import 'package:acpair_pelanggan/screens/profile/widgets/invoice_history_sheet.dart';
 import 'package:acpair_pelanggan/screens/profile/widgets/customer_care_sheet.dart';
 import 'package:acpair_pelanggan/screens/profile/widgets/bnsp_standard_sheet.dart';
-import 'package:acpair_pelanggan/screens/profile/widgets/profile_settings_sheet.dart';
+import 'package:acpair_pelanggan/screens/profile/widgets/change_pin_sheet.dart';
+import 'package:acpair_pelanggan/screens/profile/widgets/edit_profile_sheet.dart';
 import 'package:acpair_pelanggan/screens/profile/widgets/avatar_picker_sheet.dart';
 import 'package:acpair_pelanggan/screens/main_navigation_shell.dart';
 
@@ -324,16 +325,26 @@ void main() {
       await tester.tap(find.text('Mengerti, Terima Kasih'));
       await tester.pumpAndSettle();
 
-      // 3. Uji Pengaturan Notifikasi & Akun
-      expect(find.text('Pengaturan Notifikasi & Akun'), findsOneWidget);
-      await tester.tap(find.text('Pengaturan Notifikasi & Akun'));
+      // 3. Uji Edit Profil & Ubah PIN
+      expect(find.text('Edit Profil'), findsOneWidget);
+      expect(find.text('Ubah PIN'), findsOneWidget);
+      expect(find.text('Pengaturan Notifikasi & Akun'), findsNothing);
+
+      await tester.tap(find.text('Edit Profil'));
       await tester.pumpAndSettle();
 
-      expect(find.byType(ProfileSettingsSheet), findsOneWidget);
-      expect(find.text('Notifikasi Push Aplikasi'), findsOneWidget);
-      expect(find.text('Simpan Pengaturan'), findsOneWidget);
+      expect(find.byType(EditProfileSheet), findsOneWidget);
+      expect(find.text('Simpan Perubahan'), findsOneWidget);
+      Navigator.of(tester.element(find.byType(EditProfileSheet))).pop();
+      await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Simpan Pengaturan'));
+      await tester.tap(find.text('Ubah PIN'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ChangePinSheet), findsOneWidget);
+      expect(find.text('Ubah PIN Keamanan'), findsOneWidget);
+      expect(find.text('Simpan PIN Baru'), findsOneWidget);
+      Navigator.of(tester.element(find.byType(ChangePinSheet))).pop();
       await tester.pumpAndSettle();
     });
 

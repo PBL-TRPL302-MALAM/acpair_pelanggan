@@ -19,7 +19,8 @@ import 'widgets/saved_addresses_sheet.dart';
 import 'widgets/invoice_history_sheet.dart';
 import 'widgets/customer_care_sheet.dart';
 import 'widgets/bnsp_standard_sheet.dart';
-import 'widgets/profile_settings_sheet.dart';
+import 'widgets/change_pin_sheet.dart';
+import 'widgets/edit_profile_sheet.dart';
 import 'widgets/avatar_picker_sheet.dart';
 import '../home/widgets/home_top_bar.dart';
 import '../home/widgets/notifications_sheet.dart';
@@ -526,137 +527,48 @@ class CustomerProfileScreenState extends State<CustomerProfileScreen> {
     );
   }
 
-  void _openEditProfileDialog() {
-    final nameCtrl = TextEditingController(text: _profile.name);
-    final phoneCtrl = TextEditingController(text: _profile.phoneNumber);
-    bool isSaving = false;
+  void _openEditProfileSheet() {
+    final currentLat = _addresses.isNotEmpty ? _addresses.first.latitude : null;
+    final currentLng = _addresses.isNotEmpty ? _addresses.first.longitude : null;
 
-    showDialog(
+    showModalBottomSheet(
       context: context,
-      barrierDismissible: false,
-      builder: (ctx) => StatefulBuilder(
-        builder: (dialogContext, setDialogState) => AlertDialog(
-          backgroundColor: Colors.white,
-          surfaceTintColor: Colors.transparent,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(24),
-          ),
-          titlePadding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
-          contentPadding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
-          actionsPadding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-          title: const AppDialogTitle(
-            title: 'Ubah Profil Pelanggan',
-            subtitle: 'Perbarui nama tampilan akun Anda',
-            icon: Icons.person_outline_rounded,
-          ),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TextField(
-                  controller: nameCtrl,
-                  enabled: !isSaving,
-                  decoration: appDialogInputDecoration(
-                    labelText: 'Nama Lengkap',
-                    prefixIcon: Icons.person_outline_rounded,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: phoneCtrl,
-                  enabled: false,
-                  decoration: appDialogInputDecoration(
-                    labelText: 'Nomor WhatsApp',
-                    prefixIcon: Icons.phone_outlined,
-                    helperText: 'Nomor WhatsApp terikat dengan akun login',
-                  ),
-                ),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: isSaving ? null : () => Navigator.pop(ctx),
-              child: const Text('Batal'),
-            ),
-            ElevatedButton(
-              onPressed: isSaving
-                  ? null
-                  : () async {
-                      final newName = nameCtrl.text.trim();
-                      if (newName.isEmpty) {
-                        _showFeedback(
-                          'Nama lengkap tidak boleh kosong.',
-                          backgroundColor: AppColors.error,
-                        );
-                        return;
-                      }
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => EditProfileSheet(
+        profile: _profile,
+        currentLat: currentLat,
+        currentLng: currentLng,
+        onProfileUpdated: (successMessage) async {
+          await _loadProfile();
+          widget.onProfileUpdated?.call();
+          if (mounted) {
+            _showFeedback(
+              successMessage,
+              backgroundColor: AppColors.success,
+            );
+          }
+        },
+      ),
+    );
+  }
 
-                      final userId = _profile.id.isNotEmpty
-                          ? _profile.id
-                          : (await ApiService.getUserId() ?? '');
-
-                      if (userId.isEmpty) {
-                        if (ctx.mounted) Navigator.pop(ctx);
-                        _showFeedback(
-                          'Sesi pengguna tidak ditemukan. Silakan masuk kembali.',
-                          backgroundColor: AppColors.error,
-                        );
-                        return;
-                      }
-
-                      setDialogState(() => isSaving = true);
-                      final result = await ApiService.updatePelangganProfil(
-                        id: userId,
-                        nama: newName,
-                      );
-                      if (!ctx.mounted) return;
-                      setDialogState(() => isSaving = false);
-
-                      final message = (result['message'] ?? '').toString();
-                      if (result['success'] == true) {
-                        if (mounted) {
-                          setState(() {
-                            _profile = _profile.copyWith(name: newName);
-                          });
-                        }
-                        Navigator.pop(ctx);
-                        if (mounted) {
-                          _showFeedback(
-                            message.isNotEmpty
-                                ? message
-                                : 'Profil berhasil diperbarui!',
-                            backgroundColor: AppColors.success,
-                          );
-                        }
-                      } else {
-                        if (mounted) {
-                          _showFeedback(
-                            message.isNotEmpty
-                                ? message
-                                : 'Gagal memperbarui profil.',
-                            backgroundColor: AppColors.error,
-                          );
-                        }
-                      }
-                    },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF005D9E),
-                foregroundColor: Colors.white,
-              ),
-              child: isSaving
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                      ),
-                    )
-                  : const Text('Simpan'),
-            ),
-          ],
-        ),
+  void _openChangePinSheet() {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => ChangePinSheet(
+        userId: _profile.id,
+        onPinChanged: (successMessage) async {
+          if (mounted) {
+            _showFeedback(
+              successMessage,
+              backgroundColor: AppColors.success,
+            );
+          }
+          await _loadProfile();
+        },
       ),
     );
   }
@@ -685,15 +597,6 @@ class CustomerProfileScreenState extends State<CustomerProfileScreen> {
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (ctx) => const BnspStandardSheet(),
-    );
-  }
-
-  void _openSettingsSheet() {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) => const ProfileSettingsSheet(),
     );
   }
 
@@ -1042,7 +945,7 @@ class CustomerProfileScreenState extends State<CustomerProfileScreen> {
                         // 1. Profile Header Card
                         ProfileHeaderCard(
                           profile: _profile,
-                          onEditProfileTap: _openEditProfileDialog,
+                          onEditProfileTap: _openEditProfileSheet,
                           onAvatarTap: _openAvatarPickerSheet,
                         ),
 
@@ -1138,13 +1041,22 @@ class CustomerProfileScreenState extends State<CustomerProfileScreen> {
                               onTap: _openBnspStandardSheet,
                             ),
                             ProfileMenuTile(
-                              icon: Icons.settings_rounded,
+                              icon: Icons.manage_accounts_rounded,
+                              iconColor: const Color(0xFF005D9E),
+                              iconBgColor: const Color(0xFFEFF6FF),
+                              title: 'Edit Profil',
+                              subtitle:
+                                  'Ubah nama, nomor WhatsApp & alamat utama',
+                              onTap: _openEditProfileSheet,
+                            ),
+                            ProfileMenuTile(
+                              icon: Icons.lock_reset_rounded,
                               iconColor: const Color(0xFF64748B),
                               iconBgColor: const Color(0xFFF8FAFC),
-                              title: 'Pengaturan Notifikasi & Akun',
+                              title: 'Ubah PIN',
                               subtitle:
-                                  'Preferensi push notification & bahasa',
-                              onTap: _openSettingsSheet,
+                                  'Perbarui PIN keamanan 6 digit akun Anda',
+                              onTap: _openChangePinSheet,
                             ),
                           ],
                         ),
@@ -1190,7 +1102,7 @@ class CustomerProfileScreenState extends State<CustomerProfileScreen> {
                           child: Column(
                             children: const [
                               Text(
-                                'AcPair • Versi 1.0.1',
+                                'AcPair • Versi 1.0.2',
                                 style: TextStyle(
                                   fontSize: 11,
                                   fontWeight: FontWeight.w600,

@@ -753,14 +753,20 @@ class _OrderStep3SummaryViewState extends State<OrderStep3SummaryView> {
                     ],
                   ),
                 ),
-                const SizedBox(width: 8),
-                Text(
-                  state.formattedTotal,
-                  style: const TextStyle(
-                    fontSize: 21,
-                    fontWeight: FontWeight.w800,
-                    color: Color(0xFF006699),
-                    letterSpacing: -0.5,
+                const SizedBox(width: 12),
+                Flexible(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerRight,
+                    child: Text(
+                      state.formattedTotal,
+                      style: const TextStyle(
+                        fontSize: 21,
+                        fontWeight: FontWeight.w800,
+                        color: Color(0xFF006699),
+                        letterSpacing: -0.5,
+                      ),
+                    ),
                   ),
                 ),
               ],
